@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   DocumentData,
+  Firestore,
   getDoc,
   getDocs,
   onSnapshot,
@@ -42,9 +43,10 @@ export function subscribeOne<T>(
   collectionName: string,
   id: string,
   callback: (item: T | null) => void,
-  onError?: (error: Error) => void
+  onError?: (error: Error) => void,
+  db: Firestore = getFirebaseDb()
 ) {
-  const ref = doc(getFirebaseDb(), collectionName, id);
+  const ref = doc(db, collectionName, id);
   return onSnapshot(
     ref,
     (snap) => callback(snap.exists() ? ({ id: snap.id, ...snap.data() } as T) : null),
@@ -56,9 +58,10 @@ export function subscribeMany<T>(
   collectionName: string,
   constraints: QueryConstraint[],
   callback: (items: T[]) => void,
-  onError?: (error: Error) => void
+  onError?: (error: Error) => void,
+  db: Firestore = getFirebaseDb()
 ) {
-  const q = query(collection(getFirebaseDb(), collectionName), ...constraints);
+  const q = query(collection(db, collectionName), ...constraints);
   return onSnapshot(
     q,
     (snap) => callback(snap.docs.map((d) => fromSnap<T>(d))),

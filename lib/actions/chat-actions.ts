@@ -20,13 +20,18 @@ function validateText(text: string): string | null {
 }
 
 /**
- * Customer sends a message in their own (single, ongoing) support chat.
- * The sender's uid comes from a verified ID token, never a client-passed
- * value, so a message can never be attributed to a different customer.
- * Upserts the parent chat thread doc (creating it on the customer's very
- * first message) and increments the admin's unread counter.
+ * Customer (or anonymous website visitor) sends a message in their own
+ * (single, ongoing) support chat. The sender's uid comes from a verified ID
+ * token, never a client-passed value, so a message can never be attributed
+ * to a different customer. Upserts the parent chat thread doc (creating it
+ * on the very first message) and increments the admin's unread counter.
+ *
+ * A registered customer's real name/email (from their users/{uid} doc)
+ * always wins. An anonymous homepage visitor has no such doc - `guestName`
+ * (whatever they typed in the pre-chat prompt) is used instead, since
+ * there's no verified identity to pull a name from.
  */
-export async function sendCustomerChatMessage(idToken: string, text: string) {
+export async function sendCustomerChatMessage(idToken: string, text: string, guestName?: string) {
   const adminError = getAdminInitError();
   if (adminError) return { ok: false as const, error: `Server is not configured: ${adminError}` };
 
@@ -48,9 +53,9 @@ export async function sendCustomerChatMessage(idToken: string, text: string) {
     const db = getAdminDb();
     const userSnap = await db.collection(COLLECTIONS.users).doc(uid).get();
     const user = userSnap.data();
-    if (!user) return { ok: false as const, error: "Account not found." };
 
-    const customerName = `${user.firstName} ${user.lastName}`;
+    const customerName = user ? `${user.firstName} ${user.lastName}` : guestName?.trim() || "Website visitor";
+    const customerEmail = user ? email || user.email : email;
     const now = new Date().toISOString();
     const trimmed = text.trim();
     const chatRef = db.collection(COLLECTIONS.chats).doc(uid);
@@ -69,7 +74,7 @@ export async function sendCustomerChatMessage(idToken: string, text: string) {
       {
         userId: uid,
         customerName,
-        customerEmail: email || user.email,
+        customerEmail: customerEmail ?? "",
         status: "open",
         lastMessage: trimmed,
         lastMessageAt: now,

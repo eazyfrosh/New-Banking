@@ -130,7 +130,7 @@ function ConversationPanel({ thread, onBack }: { thread: ChatThread; onBack: () 
           </Avatar>
           <div>
             <p className="text-sm font-semibold">{thread.customerName}</p>
-            <p className="text-muted-foreground text-xs">{thread.customerEmail}</p>
+            <p className="text-muted-foreground text-xs">{thread.customerEmail || "Website visitor"}</p>
           </div>
         </div>
         <Button variant="outline" size="sm" onClick={toggleStatus} disabled={updatingStatus}>
