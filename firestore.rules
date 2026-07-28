@@ -83,6 +83,16 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /chats/{chatUserId} {
+      allow read: if isOwner(chatUserId) || isAdmin();
+      allow write: if false; // server-only via Admin SDK, from chat-actions.ts
+
+      match /messages/{messageId} {
+        allow read: if isOwner(chatUserId) || isAdmin();
+        allow write: if false;
+      }
+    }
+
     match /fraudAlerts/{alertId} {
       allow read, write: if isAdmin();
     }

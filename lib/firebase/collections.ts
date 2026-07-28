@@ -11,4 +11,5 @@ export const COLLECTIONS = {
   supportTickets: "supportTickets",
   fraudAlerts: "fraudAlerts",
   auditLogs: "auditLogs",
+  chats: "chats",
 } as const;

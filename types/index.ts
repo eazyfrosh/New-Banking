@@ -241,6 +241,32 @@ export interface SupportTicket {
   createdAt: string;
 }
 
+/** One document per customer - a single ongoing support conversation, not a multi-thread inbox. Doc id === userId. */
+export interface ChatThread {
+  id: string;
+  userId: string;
+  customerName: string;
+  customerEmail: string;
+  status: "open" | "closed";
+  lastMessage: string;
+  lastMessageAt: string;
+  lastSenderRole: "customer" | "admin";
+  /** Unread messages waiting on the admin side; reset via markChatReadAsAdmin. */
+  adminUnreadCount: number;
+  /** Unread messages waiting on the customer side; reset via markChatReadAsCustomer. */
+  customerUnreadCount: number;
+  createdAt: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  senderRole: "customer" | "admin";
+  senderName: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface FraudAlert {
   id: string;
   userId: string;

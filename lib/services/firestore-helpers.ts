@@ -38,6 +38,20 @@ export async function getMany<T>(
   return snap.docs.map((d) => fromSnap<T>(d));
 }
 
+export function subscribeOne<T>(
+  collectionName: string,
+  id: string,
+  callback: (item: T | null) => void,
+  onError?: (error: Error) => void
+) {
+  const ref = doc(getFirebaseDb(), collectionName, id);
+  return onSnapshot(
+    ref,
+    (snap) => callback(snap.exists() ? ({ id: snap.id, ...snap.data() } as T) : null),
+    onError
+  );
+}
+
 export function subscribeMany<T>(
   collectionName: string,
   constraints: QueryConstraint[],
