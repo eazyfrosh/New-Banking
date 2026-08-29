@@ -7,6 +7,7 @@ interface ProvisionBody {
   email?: string;
   firstName?: string;
   lastName?: string;
+  balance?: number;
 }
 
 function isValidSecret(provided: string | null): boolean {
@@ -37,7 +38,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "email, firstName, and lastName are required." }, { status: 400 });
   }
 
-  const result = await provisionSsoUser({ email, firstName, lastName });
+  const balance = typeof body?.balance === "number" && Number.isFinite(body.balance) ? body.balance : undefined;
+  const result = await provisionSsoUser({ email, firstName, lastName, balance });
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 502 });
   }

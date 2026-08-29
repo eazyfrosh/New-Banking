@@ -1,13 +1,16 @@
 import "server-only";
 import { randomBytes } from "crypto";
 
-import { getAdminAuth, getAdminInitError } from "@/lib/firebase/admin";
+import { getAdminAuth, getAdminDb, getAdminInitError } from "@/lib/firebase/admin";
+import { COLLECTIONS } from "@/lib/firebase/collections";
 import { initializeCustomerAccount } from "@/lib/actions/onboarding";
 
 interface ProvisionInput {
   email: string;
   firstName: string;
   lastName: string;
+  /** The licensee's current balance on Nexova's Banking Platform, mirrored onto this account's Current Account balance on every handoff. */
+  balance?: number;
 }
 
 export type ProvisionResult = { ok: true; token: string } | { ok: false; error: string };
@@ -59,6 +62,14 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
       }
     }
 
+    if (typeof input.balance === "number" && Number.isFinite(input.balance)) {
+      await syncCurrentAccountBalance(uid, input.balance).catch((err) => {
+        // Sign-in should still succeed even if the balance mirror fails —
+        // log it rather than blocking the whole handoff over a display value.
+        console.error("[sso] syncCurrentAccountBalance failed:", err);
+      });
+    }
+
     const token = await auth.createCustomToken(uid);
     return { ok: true, token };
   } catch (err) {
@@ -66,4 +77,13 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
     const message = err instanceof Error ? err.message : String(err);
     return { ok: false, error: message };
   }
+}
+
+/** Mirrors Nexova's current balance onto this account's own Current Account, overwriting whatever balance NovaBank itself had computed. */
+async function syncCurrentAccountBalance(uid: string, balance: number): Promise<void> {
+  const db = getAdminDb();
+  await db
+    .collection(COLLECTIONS.accounts)
+    .doc(`acc_${uid}_current`)
+    .set({ balance }, { merge: true });
 }
