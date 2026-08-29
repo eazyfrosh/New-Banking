@@ -1,0 +1,46 @@
+import { NextResponse } from "next/server";
+import { timingSafeEqual } from "crypto";
+
+import { provisionSsoUser } from "@/lib/actions/sso";
+
+interface ProvisionBody {
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+function isValidSecret(provided: string | null): boolean {
+  const expected = process.env.NOVABANK_SSO_SHARED_SECRET;
+  if (!expected || !provided) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+/**
+ * Server-to-server only: called by Nexova's Makeketplace backend after it
+ * has already verified the caller's own identity and banking session.
+ * Never called directly from a browser - the shared secret is the only
+ * thing gating this, so it must never be exposed to any client.
+ */
+export async function POST(request: Request) {
+  if (!isValidSecret(request.headers.get("x-sso-secret"))) {
+    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+
+  const body = (await request.json().catch(() => null)) as ProvisionBody | null;
+  const email = body?.email?.trim().toLowerCase();
+  const firstName = body?.firstName?.trim();
+  const lastName = body?.lastName?.trim();
+  if (!email || !firstName || !lastName) {
+    return NextResponse.json({ error: "email, firstName, and lastName are required." }, { status: 400 });
+  }
+
+  const result = await provisionSsoUser({ email, firstName, lastName });
+  if (!result.ok) {
+    return NextResponse.json({ error: result.error }, { status: 502 });
+  }
+
+  return NextResponse.json({ token: result.token });
+}
