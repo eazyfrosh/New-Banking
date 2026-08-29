@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 
-import { provisionSsoUser } from "@/lib/actions/sso";
+import { provisionSsoUser, type NexovaTransaction } from "@/lib/actions/sso";
 
 interface ProvisionBody {
   email?: string;
   firstName?: string;
   lastName?: string;
   balance?: number;
+  transactions?: NexovaTransaction[];
 }
 
 function isValidSecret(provided: string | null): boolean {
@@ -39,7 +40,8 @@ export async function POST(request: Request) {
   }
 
   const balance = typeof body?.balance === "number" && Number.isFinite(body.balance) ? body.balance : undefined;
-  const result = await provisionSsoUser({ email, firstName, lastName, balance });
+  const transactions = Array.isArray(body?.transactions) ? body.transactions : undefined;
+  const result = await provisionSsoUser({ email, firstName, lastName, balance, transactions });
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 502 });
   }

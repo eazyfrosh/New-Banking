@@ -5,12 +5,30 @@ import { getAdminAuth, getAdminDb, getAdminInitError } from "@/lib/firebase/admi
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { initializeCustomerAccount } from "@/lib/actions/onboarding";
 
+export interface NexovaTransaction {
+  id: string;
+  type: string;
+  direction: "credit" | "debit";
+  amount: number;
+  currency: string;
+  status: string;
+  reference: string;
+  description: string;
+  counterparty?: string;
+  counterpartyAccount?: string;
+  recipientBank?: string;
+  fee?: number;
+  createdAt: string;
+}
+
 interface ProvisionInput {
   email: string;
   firstName: string;
   lastName: string;
   /** The licensee's current balance on Nexova's Banking Platform, mirrored onto this account's Current Account balance on every handoff. */
   balance?: number;
+  /** The licensee's full Nexova transaction history, mirrored into this account's own transactions collection on every handoff. */
+  transactions?: NexovaTransaction[];
 }
 
 export type ProvisionResult = { ok: true; token: string } | { ok: false; error: string };
@@ -70,6 +88,12 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
       });
     }
 
+    if (input.transactions?.length) {
+      await syncTransactions(uid, input.transactions).catch((err) => {
+        console.error("[sso] syncTransactions failed:", err);
+      });
+    }
+
     const token = await auth.createCustomToken(uid);
     return { ok: true, token };
   } catch (err) {
@@ -86,4 +110,50 @@ async function syncCurrentAccountBalance(uid: string, balance: number): Promise<
     .collection(COLLECTIONS.accounts)
     .doc(`acc_${uid}_current`)
     .set({ balance }, { merge: true });
+}
+
+// Firestore's set() throws on any field explicitly valued undefined (as
+// opposed to simply absent) — easy to produce here since Nexova's optional
+// receipt fields (counterparty, fee, ...) come through as undefined when
+// unset. Strip them rather than writing a literal undefined value.
+function stripUndefined<T extends object>(value: T): T {
+  return JSON.parse(JSON.stringify(value));
+}
+
+/**
+ * Mirrors Nexova's transaction history into this account's own
+ * transactions collection, under a `nexova_`-prefixed doc id so a re-sync
+ * overwrites the same mirrored docs instead of duplicating them, and so
+ * they can never collide with a transaction NovaBank itself created.
+ */
+async function syncTransactions(uid: string, transactions: NexovaTransaction[]): Promise<void> {
+  const db = getAdminDb();
+  const accountId = `acc_${uid}_current`;
+  const batch = db.batch();
+
+  for (const tx of transactions) {
+    const ref = db.collection(COLLECTIONS.transactions).doc(`nexova_${tx.id}`);
+    batch.set(
+      ref,
+      stripUndefined({
+        id: `nexova_${tx.id}`,
+        userId: uid,
+        accountId,
+        type: tx.type,
+        direction: tx.direction,
+        amount: tx.amount,
+        currency: tx.currency,
+        status: tx.status,
+        reference: tx.reference,
+        description: tx.description,
+        counterparty: tx.counterparty,
+        counterpartyAccount: tx.counterpartyAccount,
+        recipientBank: tx.recipientBank,
+        fee: tx.fee,
+        createdAt: tx.createdAt,
+      }),
+    );
+  }
+
+  await batch.commit();
 }
