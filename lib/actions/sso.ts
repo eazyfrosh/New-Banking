@@ -1,5 +1,5 @@
 import "server-only";
-import { randomBytes } from "crypto";
+import { createHash, randomBytes } from "crypto";
 
 import { getAdminAuth, getAdminDb, getAdminInitError } from "@/lib/firebase/admin";
 import { COLLECTIONS } from "@/lib/firebase/collections";
@@ -80,18 +80,14 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
       }
     }
 
+    let currentAccountId: string | undefined;
     if (typeof input.balance === "number" && Number.isFinite(input.balance)) {
-      await syncCurrentAccountBalance(uid, input.balance).catch((err) => {
-        // Sign-in should still succeed even if the balance mirror fails —
-        // log it rather than blocking the whole handoff over a display value.
-        console.error("[sso] syncCurrentAccountBalance failed:", err);
-      });
+      currentAccountId = await syncCurrentAccountBalance(uid, input.balance);
     }
 
     if (input.transactions?.length) {
-      await syncTransactions(uid, input.transactions).catch((err) => {
-        console.error("[sso] syncTransactions failed:", err);
-      });
+      currentAccountId ??= await resolveCurrentAccount(uid);
+      await syncTransactions(uid, input.transactions, currentAccountId);
     }
 
     const token = await auth.createCustomToken(uid);
@@ -104,12 +100,40 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
 }
 
 /** Mirrors Nexova's current balance onto this account's own Current Account, overwriting whatever balance NovaBank itself had computed. */
-async function syncCurrentAccountBalance(uid: string, balance: number): Promise<void> {
+async function resolveCurrentAccount(uid: string): Promise<string> {
   const db = getAdminDb();
-  await db
-    .collection(COLLECTIONS.accounts)
-    .doc(`acc_${uid}_current`)
-    .set({ balance }, { merge: true });
+  const accounts = await db.collection(COLLECTIONS.accounts).where("userId", "==", uid).get();
+  const current = accounts.docs.find(
+    (document) => document.get("type") === "current" || document.get("isPrimary") === true
+  );
+  if (current) return current.id;
+
+  // Some older SSO identities exist without a corresponding account record.
+  // Create the minimum complete current-account record rather than writing an
+  // orphaned balance-only document that the dashboard query cannot display.
+  const accountId = `acc_${uid}_current`;
+  const digits = BigInt(`0x${createHash("sha256").update(uid).digest("hex").slice(0, 14)}`)
+    .toString()
+    .slice(0, 10)
+    .padStart(10, "0");
+  await db.collection(COLLECTIONS.accounts).doc(accountId).set({
+    userId: uid,
+    type: "current",
+    name: "Current Account",
+    accountNumber: digits,
+    balance: 0,
+    currency: "USD",
+    isPrimary: true,
+    createdAt: new Date().toISOString(),
+  });
+  return accountId;
+}
+
+async function syncCurrentAccountBalance(uid: string, balance: number): Promise<string> {
+  const db = getAdminDb();
+  const accountId = await resolveCurrentAccount(uid);
+  await db.collection(COLLECTIONS.accounts).doc(accountId).set({ balance }, { merge: true });
+  return accountId;
 }
 
 // Firestore's set() throws on any field explicitly valued undefined (as
@@ -126,9 +150,12 @@ function stripUndefined<T extends object>(value: T): T {
  * overwrites the same mirrored docs instead of duplicating them, and so
  * they can never collide with a transaction NovaBank itself created.
  */
-async function syncTransactions(uid: string, transactions: NexovaTransaction[]): Promise<void> {
+async function syncTransactions(
+  uid: string,
+  transactions: NexovaTransaction[],
+  accountId: string
+): Promise<void> {
   const db = getAdminDb();
-  const accountId = `acc_${uid}_current`;
   const batch = db.batch();
 
   for (const tx of transactions) {
