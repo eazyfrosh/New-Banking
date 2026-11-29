@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, ShieldCheck, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { AnimatedCounter } from "@/components/shared/animated-counter";
 
 export function Hero() {
   return (
@@ -77,59 +77,35 @@ export function Hero() {
           initial={{ opacity: 0, scale: 0.94, y: 24 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.2 }}
-          className="relative mx-auto w-full max-w-md"
+          className="relative mx-auto w-full max-w-lg"
         >
-          <div className="glass relative rounded-3xl p-6 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-muted-foreground text-xs">Total balance</p>
-                <p className="mt-1 text-3xl font-semibold tracking-tight">
-                  <AnimatedCounter value={48231.5} prefix="$" decimals={2} />
-                </p>
-              </div>
-              <span className="bg-success/15 text-success rounded-full px-2.5 py-1 text-xs font-medium">
-                +12.4%
-              </span>
-            </div>
-
-            <div className="mt-6 rounded-2xl bg-gradient-to-br from-primary to-accent p-5 text-primary-foreground shadow-lg">
-              <div className="flex items-center justify-between">
-                <span className="text-xs opacity-80">Novaofficial Platinum</span>
-                <span className="text-xs font-semibold">VISA</span>
-              </div>
-              <p className="mt-6 font-mono text-lg tracking-widest">
-                •••• •••• •••• 4821
-              </p>
-              <div className="mt-4 flex items-center justify-between text-xs opacity-80">
-                <span>J. RIVERA</span>
-                <span>12/29</span>
-              </div>
-            </div>
-
-            <div className="mt-6 space-y-3">
-              {[
-                { name: "Salary deposit", amount: "+$3,200.00", positive: true },
-                { name: "Spotify Premium", amount: "-$10.99", positive: false },
-                { name: "Transfer to Alex", amount: "-$250.00", positive: false },
-              ].map((tx) => (
-                <div key={tx.name} className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">{tx.name}</span>
-                  <span className={tx.positive ? "text-success font-medium" : "font-medium"}>
-                    {tx.amount}
-                  </span>
-                </div>
-              ))}
-            </div>
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/60 bg-secondary shadow-2xl shadow-primary/15">
+            <Image
+              src="/hero-woman-phone.png"
+              alt="Woman smiling while using her mobile banking app"
+              fill
+              priority
+              sizes="(max-width: 1024px) 90vw, 520px"
+              className="object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-primary/25 via-transparent to-white/10" />
           </div>
 
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, delay: 0.6 }}
-            className="glass absolute -right-6 -bottom-6 hidden rounded-2xl p-4 shadow-xl sm:block"
+            className="glass absolute -bottom-5 left-5 rounded-2xl p-4 shadow-xl sm:-left-6 sm:bottom-8"
           >
-            <p className="text-muted-foreground text-[10px]">Savings goal</p>
-            <p className="text-sm font-semibold">New MacBook — 72%</p>
+            <div className="flex items-center gap-2.5">
+              <div className="bg-success/15 flex size-8 items-center justify-center rounded-full">
+                <ShieldCheck className="text-success size-4" />
+              </div>
+              <div>
+                <p className="text-muted-foreground text-[10px]">Your money, protected</p>
+                <p className="text-sm font-semibold">Secure by design</p>
+              </div>
+            </div>
           </motion.div>
         </motion.div>
       </div>
