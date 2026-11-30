@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Menu } from "lucide-react";
 
+import { useI18n } from "@/components/providers/i18n-provider";
 import { Logo } from "@/components/shared/logo";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
 import { ThemeToggle } from "@/components/dashboard/theme-toggle";
@@ -24,6 +25,7 @@ export function AppShell({
   roleLabel: string;
 }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const { t } = useI18n();
 
   return (
     <div className="bg-background flex min-h-svh">
@@ -41,7 +43,7 @@ export function AppShell({
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="bg-sidebar text-sidebar-foreground w-72 p-4">
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <SheetTitle className="sr-only">{t("shell.navigation")}</SheetTitle>
           <Logo className="text-sidebar-foreground px-2 py-2" />
           <Badge variant="secondary" className="mx-2 mt-1 w-fit">
             {roleLabel}
@@ -59,7 +61,7 @@ export function AppShell({
             size="icon"
             className="lg:hidden"
             onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation"
+            aria-label={t("shell.openNavigation")}
           >
             <Menu className="size-5" />
           </Button>

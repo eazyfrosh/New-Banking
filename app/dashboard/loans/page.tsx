@@ -3,6 +3,7 @@
 import { BadgeDollarSign } from "lucide-react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useLoans } from "@/hooks/use-loans";
 
@@ -14,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function LoansPage() {
   const { profile } = useAuth();
+  const { t } = useI18n();
   const { data: accounts } = useAccounts(profile?.uid);
   const { data: loans, loading } = useLoans(profile?.uid);
   const currentAccount = accounts.find((a) => a.type === "current");
@@ -21,7 +23,7 @@ export default function LoansPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Loans</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("route.loans")}</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Apply for a loan, track approvals, and manage repayments.
         </p>

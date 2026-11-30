@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Bell } from "lucide-react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useNotifications } from "@/hooks/use-notifications";
 import { markNotificationRead } from "@/lib/services/notifications";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { formatDate } from "@/lib/utils";
 
 export function NotificationBell() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const { notifications, unreadCount } = useNotifications(user?.uid);
 
   return (
@@ -32,13 +34,13 @@ export function NotificationBell() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between border-b border-border/60 p-3">
-          <p className="text-sm font-semibold">Notifications</p>
-          {unreadCount > 0 && <Badge variant="secondary">{unreadCount} new</Badge>}
+          <p className="text-sm font-semibold">{t("notifications.title")}</p>
+          {unreadCount > 0 && <Badge variant="secondary">{t("notifications.new", { count: unreadCount })}</Badge>}
         </div>
         <ScrollArea className="h-80">
           {notifications.length === 0 ? (
             <p className="text-muted-foreground p-6 text-center text-sm">
-              You&apos;re all caught up.
+              {t("notifications.caughtUp")}
             </p>
           ) : (
             <div className="flex flex-col">
@@ -61,7 +63,7 @@ export function NotificationBell() {
         </ScrollArea>
         <div className="border-t border-border/60 p-2">
           <Button asChild variant="ghost" size="sm" className="w-full">
-            <Link href="/dashboard/notifications">View all</Link>
+            <Link href="/dashboard/notifications">{t("notifications.viewAll")}</Link>
           </Button>
         </div>
       </PopoverContent>

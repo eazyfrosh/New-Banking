@@ -3,6 +3,7 @@
 import { LineChart } from "lucide-react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useInvestments } from "@/hooks/use-investments";
 import { investmentPnL, investmentValue } from "@/lib/services/investments";
@@ -16,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function InvestmentsPage() {
   const { profile } = useAuth();
+  const { t } = useI18n();
   const { data: accounts } = useAccounts(profile?.uid);
   const { data: investments, loading } = useInvestments(profile?.uid);
   const currentAccount = accounts.find((a) => a.type === "current");
@@ -27,7 +29,7 @@ export default function InvestmentsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Investments</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("route.investments")}</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             Mutual funds, stocks and demo crypto — track it all in one portfolio.
           </p>

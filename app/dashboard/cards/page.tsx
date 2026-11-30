@@ -3,6 +3,7 @@
 import { CreditCard } from "lucide-react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCards } from "@/hooks/use-cards";
 import { useTransactions } from "@/hooks/use-transactions";
@@ -16,6 +17,7 @@ import { maskCardNumber } from "@/lib/utils";
 
 export default function CardsPage() {
   const { profile } = useAuth();
+  const { t } = useI18n();
   const { data: accounts } = useAccounts(profile?.uid);
   const { data: cards, loading } = useCards(profile?.uid);
   const { data: transactions } = useTransactions(profile?.uid);
@@ -24,7 +26,7 @@ export default function CardsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Cards</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("route.cards")}</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             Manage your virtual and physical cards in one place.
           </p>

@@ -6,8 +6,9 @@ import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useTransactions } from "@/hooks/use-transactions";
-import { customerNav, adminNav } from "@/lib/nav-config";
+import { getCustomerNav, adminNav } from "@/lib/nav-config";
 import { formatCurrency } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -15,11 +16,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 export function DashboardSearch() {
   const pathname = usePathname();
   const { user, profile } = useAuth();
+  const { t } = useI18n();
   const { data: transactions } = useTransactions(user?.uid);
   const [query, setQuery] = React.useState("");
   const [open, setOpen] = React.useState(false);
 
-  const navItems = pathname.startsWith("/admin") ? adminNav : customerNav;
+  const navItems = pathname.startsWith("/admin") ? adminNav : getCustomerNav(t);
 
   const matchedNav = query
     ? navItems.filter((item) => item.label.toLowerCase().includes(query.toLowerCase()))
@@ -41,7 +43,7 @@ export function DashboardSearch() {
         <div className="relative hidden w-full max-w-sm sm:block">
           <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input
-            placeholder={`Search ${profile?.role === "admin" ? "admin" : "your account"}...`}
+            placeholder={profile?.role === "admin" ? t("shell.searchAdmin") : t("shell.searchAccount")}
             className="pl-9"
             value={query}
             onChange={(e) => {
@@ -57,7 +59,7 @@ export function DashboardSearch() {
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         {matchedNav.length === 0 && matchedTx.length === 0 ? (
-          <p className="text-muted-foreground p-3 text-sm">No results for &ldquo;{query}&rdquo;</p>
+          <p className="text-muted-foreground p-3 text-sm">{t("shell.noResults", { query })}</p>
         ) : (
           <div className="flex flex-col gap-1">
             {matchedNav.map((item) => (

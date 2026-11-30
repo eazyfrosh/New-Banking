@@ -3,6 +3,7 @@
 import { Archive, Bell, BellRing, Check } from "lucide-react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useNotifications } from "@/hooks/use-notifications";
 import { archiveNotification, markNotificationRead } from "@/lib/services/notifications";
 import { formatDate } from "@/lib/utils";
@@ -23,13 +24,14 @@ const typeVariant = {
 
 export default function NotificationsPage() {
   const { profile } = useAuth();
+  const { t } = useI18n();
   const { notifications, unreadCount, loading } = useNotifications(profile?.uid);
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Notifications</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("route.notifications")}</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             {unreadCount > 0 ? `You have ${unreadCount} unread notifications.` : "You're all caught up."}
           </p>

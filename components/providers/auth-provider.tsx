@@ -18,6 +18,7 @@ import type { UserProfile } from "@/types";
 interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
+  updateProfile: (updates: Partial<UserProfile>) => void;
   loading: boolean;
   /** True once we've confirmed (via a successful read) that no profile document exists for this user. */
   profileMissing: boolean;
@@ -31,6 +32,7 @@ interface AuthContextValue {
 const AuthContext = React.createContext<AuthContextValue>({
   user: null,
   profile: null,
+  updateProfile: () => {},
   loading: true,
   profileMissing: false,
   profileError: null,
@@ -176,9 +178,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await firebaseSignOut(getFirebaseAuth());
   }, []);
 
+  const updateProfile = React.useCallback((updates: Partial<UserProfile>) => {
+    setProfile((current) => (current ? { ...current, ...updates } : current));
+  }, []);
+
   const value = React.useMemo(
-    () => ({ user, profile, loading, profileMissing, profileError, retryProfileSetup, signOut }),
-    [user, profile, loading, profileMissing, profileError, retryProfileSetup, signOut]
+    () => ({ user, profile, updateProfile, loading, profileMissing, profileError, retryProfileSetup, signOut }),
+    [user, profile, updateProfile, loading, profileMissing, profileError, retryProfileSetup, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

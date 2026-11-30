@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Receipt } from "lucide-react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useTransactions } from "@/hooks/use-transactions";
 import { useLoans } from "@/hooks/use-loans";
@@ -27,6 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DashboardPage() {
   const { profile } = useAuth();
+  const { t } = useI18n();
   const { data: accounts, loading: accountsLoading } = useAccounts(profile?.uid);
   const { data: transactions, loading: txLoading } = useTransactions(profile?.uid);
   const { data: loans } = useLoans(profile?.uid);
@@ -58,16 +60,16 @@ export default function DashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            Welcome back{profile ? `, ${profile.firstName}` : ""}
+            {t("dashboard.welcome", { suffix: profile ? `, ${profile.firstName}` : "" })}
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Here&apos;s what&apos;s happening with your money today.
+            {t("dashboard.welcomeSubtitle")}
           </p>
         </div>
         <Card className="border-primary/20 bg-primary/5 py-3">
           <CardContent className="flex items-center gap-3 px-4">
             <div>
-              <p className="text-muted-foreground text-xs">Total balance ({displayCurrency})</p>
+              <p className="text-muted-foreground text-xs">{t("dashboard.totalBalance", { currency: displayCurrency })}</p>
               <p className="text-xl font-semibold">
                 <AnimatedCounter value={totalBalance} prefix={getCurrencyInfo(displayCurrency).symbol} decimals={2} />
               </p>
@@ -89,10 +91,10 @@ export default function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>Recent transactions</CardTitle>
+              <CardTitle>{t("dashboard.recentTransactions")}</CardTitle>
             <Button asChild variant="ghost" size="sm">
               <Link href="/dashboard/transactions">
-                View all <ArrowRight className="size-3.5" />
+                {t("dashboard.viewAll")} <ArrowRight className="size-3.5" />
               </Link>
             </Button>
           </CardHeader>
@@ -102,8 +104,8 @@ export default function DashboardPage() {
             ) : transactions.length === 0 ? (
               <EmptyState
                 icon={Receipt}
-                title="No transactions yet"
-                description="Your recent activity will show up here."
+                title={t("dashboard.noTransactions")}
+                description={t("dashboard.recentActivity")}
               />
             ) : (
               transactions
@@ -116,35 +118,35 @@ export default function DashboardPage() {
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>Loan status</CardTitle>
+              <CardTitle>{t("dashboard.loanStatus")}</CardTitle>
             </CardHeader>
             <CardContent>
               {activeLoan ? (
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Outstanding</span>
+                    <span className="text-muted-foreground">{t("dashboard.outstanding")}</span>
                     <span className="font-medium">
                       {formatCurrency(activeLoan.outstandingBalance)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Monthly repayment</span>
+                    <span className="text-muted-foreground">{t("dashboard.monthlyRepayment")}</span>
                     <span className="font-medium">
                       {formatCurrency(activeLoan.monthlyRepayment)}
                     </span>
                   </div>
                   <Button asChild size="sm" variant="outline" className="mt-2 w-full">
-                    <Link href="/dashboard/loans">Manage loan</Link>
+                    <Link href="/dashboard/loans">{t("dashboard.manageLoan")}</Link>
                   </Button>
                 </div>
               ) : (
                 <EmptyState
                   icon={Receipt}
-                  title="No active loans"
-                  description="Apply for a loan in minutes."
+                  title={t("dashboard.noActiveLoans")}
+                  description={t("dashboard.applyLoanMinutes")}
                   action={
                     <Button asChild size="sm" variant="gradient">
-                      <Link href="/dashboard/loans">Apply now</Link>
+                      <Link href="/dashboard/loans">{t("dashboard.applyNow")}</Link>
                     </Button>
                   }
                 />
@@ -154,7 +156,7 @@ export default function DashboardPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Investment portfolio</CardTitle>
+              <CardTitle>{t("dashboard.investmentPortfolio")}</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-2xl font-semibold">{formatCurrency(portfolioValue)}</p>
@@ -164,7 +166,7 @@ export default function DashboardPage() {
               </p>
               <Button asChild size="sm" variant="ghost" className="mt-2 w-full">
                 <Link href="/dashboard/investments">
-                  View portfolio <ArrowRight className="size-3.5" />
+                  {t("dashboard.viewPortfolio")} <ArrowRight className="size-3.5" />
                 </Link>
               </Button>
             </CardContent>
@@ -172,10 +174,10 @@ export default function DashboardPage() {
 
           <Card>
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>Exchange rates</CardTitle>
+              <CardTitle>{t("dashboard.exchangeRates")}</CardTitle>
               <Button asChild variant="ghost" size="sm">
                 <Link href="/dashboard/currency">
-                  Convert <ArrowRight className="size-3.5" />
+                  {t("dashboard.convert")} <ArrowRight className="size-3.5" />
                 </Link>
               </Button>
             </CardHeader>

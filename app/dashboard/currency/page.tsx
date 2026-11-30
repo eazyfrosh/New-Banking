@@ -5,6 +5,7 @@ import { ArrowRightLeft, Loader2, Plus, RefreshCw, ShieldCheck, Wallet } from "l
 import { toast } from "sonner";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useExchangeRates } from "@/hooks/use-exchange-rates";
 import { convertCurrency, openCurrencyAccount, previewConversion } from "@/lib/actions/currency-actions";
@@ -45,6 +46,7 @@ const accountTypeLabels: Record<AccountType, string> = {
 
 export default function CurrencyPage() {
   const { profile } = useAuth();
+  const { t } = useI18n();
   const { data: accounts, loading: accountsLoading } = useAccounts(profile?.uid);
   const displayCurrency = profile?.currency || DEFAULT_CURRENCY;
 
@@ -82,7 +84,7 @@ export default function CurrencyPage() {
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Currency &amp; Conversion</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("route.currency")}</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             Hold balances in multiple currencies and convert between them at live rates.
           </p>
@@ -93,7 +95,7 @@ export default function CurrencyPage() {
       <Card className="border-primary/20 bg-primary/5">
         <CardContent className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-muted-foreground text-xs">Total balance (in {displayCurrency})</p>
+            <p className="text-muted-foreground text-xs">{t("dashboard.totalBalance", { currency: displayCurrency })}</p>
             <p className="text-2xl font-semibold">
               {totalInDisplayCurrency === null ? (
                 <Skeleton className="h-8 w-32" />

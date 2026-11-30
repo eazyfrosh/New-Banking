@@ -3,6 +3,7 @@
 import { PiggyBank } from "lucide-react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useSavingsPlans } from "@/hooks/use-savings-plans";
 
@@ -14,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function SavingsPage() {
   const { profile } = useAuth();
+  const { t } = useI18n();
   const { data: accounts } = useAccounts(profile?.uid);
   const { data: plans, loading } = useSavingsPlans(profile?.uid);
 
@@ -23,7 +25,7 @@ export default function SavingsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Savings</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("route.savings")}</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             Build flexible, target and fixed-deposit savings plans.
           </p>
