@@ -19,7 +19,7 @@ export interface LanguageOption {
 
 export const LANGUAGES: LanguageOption[] = [
   { value: "en", label: "English", nativeLabel: "English" },
-  { value: "de", label: "German", nativeLabel: "Deutsch" },
+  { value: "de", label: "German", nativeLabel: "German" },
   { value: "ko", label: "Korean", nativeLabel: "한국어" },
   { value: "es", label: "Spanish", nativeLabel: "Español" },
   { value: "fr", label: "French", nativeLabel: "Français" },
