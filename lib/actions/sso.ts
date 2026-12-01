@@ -81,6 +81,16 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
     }
 
     let currentAccountId: string | undefined;
+    // Remove only NovaBank's old onboarding fixtures. Preserve customer actions.
+    const db = getAdminDb();
+    await db.runTransaction(async (transaction) => {
+      const ledger = await transaction.get(db.collection(COLLECTIONS.transactions).where("userId", "==", uid));
+      for (const doc of ledger.docs) {
+        if (!doc.id.startsWith(`tx_${uid}_seed_`)) continue;
+        transaction.set(db.collection("starterTransactionArchive").doc(doc.id), doc.data());
+        transaction.delete(doc.ref);
+      }
+    });
     if (typeof input.balance === "number" && Number.isFinite(input.balance)) {
       currentAccountId = await syncCurrentAccountBalance(uid, input.balance);
     }

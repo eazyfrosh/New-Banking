@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 
 import { getAdminDb, getAdminInitError } from "@/lib/firebase/admin";
 import { COLLECTIONS } from "@/lib/firebase/collections";
-import { generateAccountNumber, generateReference } from "@/lib/utils";
+import { generateAccountNumber } from "@/lib/utils";
 
 interface InitInput {
   uid: string;
@@ -47,7 +47,7 @@ function logError(ctx: LogContext, step: string, err: unknown) {
 
 /**
  * Creates a new customer's full starting state: profile, three accounts, a
- * virtual card, seed transactions, and a welcome notification. Writes all
+ * virtual card and a welcome notification, with zero balances and no transactions. Writes all
  * 10 documents in a single atomic Firestore batch - either everything
  * exists or nothing does, so a failure here can never leave a half-set-up
  * account. Deterministic (uid-derived) document IDs make this idempotent:
@@ -168,30 +168,6 @@ export async function initializeCustomerAccount(input: InitInput) {
       });
       log(ctx, "queued Firestore write", { op: "batch.set", path: cardRef.path });
 
-      const seedTransactions = [
-        { desc: "Welcome bonus", amount: 50, type: "deposit", direction: "credit" as const },
-        { desc: "Grocery Mart", amount: 84.32, type: "card_payment", direction: "debit" as const },
-        { desc: "Salary deposit", amount: 3200, type: "deposit", direction: "credit" as const },
-        { desc: "Electric Co. bill", amount: 120.5, type: "bill_payment", direction: "debit" as const },
-      ];
-      seedTransactions.forEach((tx, i) => {
-        const ref = db.collection(COLLECTIONS.transactions).doc(`tx_${input.uid}_seed_${i}`);
-        const createdAt = new Date(Date.now() - (seedTransactions.length - i) * 86_400_000).toISOString();
-        batch.set(ref, {
-          userId: input.uid,
-          accountId: currentAccountId,
-          type: tx.type,
-          direction: tx.direction,
-          amount: tx.amount,
-          currency: "USD",
-          status: "completed",
-          reference: generateReference(),
-          description: tx.desc,
-          createdAt,
-        });
-        log(ctx, "queued Firestore write", { op: "batch.set", path: ref.path });
-      });
-
       const notifRef = db.collection(COLLECTIONS.notifications).doc(`notif_${input.uid}_welcome`);
       batch.set(notifRef, {
         userId: input.uid,
@@ -204,9 +180,9 @@ export async function initializeCustomerAccount(input: InitInput) {
       });
       log(ctx, "queued Firestore write", { op: "batch.set", path: notifRef.path });
 
-      log(ctx, "calling batch.commit()", { totalWrites: 10 });
+      log(ctx, "calling batch.commit()", { totalWrites: 6 });
       await batch.commit();
-      log(ctx, "batch.commit() succeeded", { totalWrites: 10 });
+      log(ctx, "batch.commit() succeeded", { totalWrites: 6 });
 
       log(ctx, "exiting function: success");
       return { ok: true as const };
