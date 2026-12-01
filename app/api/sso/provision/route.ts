@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const email = body?.email?.trim().toLowerCase();
   const firstName = body?.firstName?.trim();
   const lastName = body?.lastName?.trim();
-  if (!email || !firstName || !lastName) {
+  if (!email || !firstName || typeof lastName !== "string") {
     return NextResponse.json({ error: "email, firstName, and lastName are required." }, { status: 400 });
   }
 

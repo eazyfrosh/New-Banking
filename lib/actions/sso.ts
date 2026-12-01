@@ -80,6 +80,12 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
       }
     }
 
+    // Refresh existing customer profiles as well as newly provisioned accounts.
+    await auth.updateUser(uid, { displayName: `${input.firstName} ${input.lastName}`.trim() });
+    await getAdminDb().collection(COLLECTIONS.users).doc(uid).set({
+      email: input.email, firstName: input.firstName, lastName: input.lastName,
+      updatedAt: new Date().toISOString(),
+    }, { merge: true });
     let currentAccountId: string | undefined;
     // Remove only NovaBank's old onboarding fixtures. Preserve customer actions.
     const db = getAdminDb();
