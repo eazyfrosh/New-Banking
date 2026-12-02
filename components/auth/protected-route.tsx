@@ -30,11 +30,6 @@ export function ProtectedRoute({
       return;
     }
 
-    if (!user.emailVerified) {
-      router.replace("/verify-email");
-      return;
-    }
-
     if (requiredRole && profile && profile.role !== requiredRole) {
       router.replace(profile.role === "admin" ? "/admin" : "/dashboard");
     }
@@ -72,7 +67,7 @@ export function ProtectedRoute({
 
   // Confirmed via a successful read: no profile document exists for this account
   // (most commonly because a prior registration attempt didn't finish setting it up).
-  if (!loading && user && user.emailVerified && profileMissing) {
+  if (!loading && user && profileMissing) {
     return (
       <div className="flex min-h-svh flex-col items-center justify-center gap-4 p-8 text-center">
         <span className="bg-warning/15 text-warning flex size-12 items-center justify-center rounded-2xl">
@@ -99,7 +94,7 @@ export function ProtectedRoute({
   }
 
   // A read actually failed (network/permission/unavailable/etc) — show the real error.
-  if (!loading && user && user.emailVerified && profileError) {
+  if (!loading && user && profileError) {
     return (
       <div className="flex min-h-svh flex-col items-center justify-center gap-4 p-8 text-center">
         <span className="bg-destructive/10 text-destructive flex size-12 items-center justify-center rounded-2xl">
@@ -128,7 +123,7 @@ export function ProtectedRoute({
   // Neither confirmed missing nor a hard error — but nothing has resolved in a
   // reasonable time. Last-resort fallback so the user isn't staring at a blank
   // skeleton forever with zero information.
-  if (!loading && user && user.emailVerified && !profile && stuck) {
+  if (!loading && user && !profile && stuck) {
     return (
       <div className="flex min-h-svh flex-col items-center justify-center gap-4 p-8 text-center">
         <span className="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-2xl">

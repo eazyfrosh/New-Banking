@@ -7,7 +7,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import {
   createUserWithEmailAndPassword,
-  sendEmailVerification,
   updateProfile,
 } from "firebase/auth";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
@@ -91,26 +90,8 @@ export function RegisterForm() {
         return;
       }
 
-      // The account is already fully created and set up at this point - a
-      // failure sending the verification email (rate limiting, a transient
-      // Google-side hiccup, etc.) must not be reported as a failed signup,
-      // since the user already has a real account. It's handled separately
-      // so it can never end up in the outer catch below.
-      try {
-        await sendEmailVerification(credential.user);
-        toast.success("Account created! Please verify your email.");
-      } catch (verificationError) {
-        console.error("sendEmailVerification failed after successful signup:", verificationError);
-        const code = firebaseErrorCode(verificationError);
-        toast.success("Account created!");
-        toast.error(
-          code === "auth/too-many-requests"
-            ? "Too many requests - wait a few minutes, then resend the verification email from the next screen."
-            : "Couldn't send the verification email right now - you can resend it from the next screen."
-        );
-      }
-
-      router.push("/verify-email");
+      toast.success("Account created! Welcome to NovaBank.");
+      router.push("/dashboard");
     } catch (error) {
       console.error("Registration failed:", error);
       toast.error(firebaseAuthErrorMessage(firebaseErrorCode(error)));
