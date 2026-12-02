@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithCustomToken, signInWithEmailAndPassword } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -43,6 +43,12 @@ function firebaseAuthErrorMessage(code: string) {
   }
 }
 
+function firebaseErrorCode(error: unknown): string {
+  return error instanceof Error && "code" in error
+    ? String((error as { code: string }).code)
+    : "";
+}
+
 export function LoginForm() {
   const router = useRouter();
   const [showPassword, setShowPassword] = React.useState(false);
@@ -56,11 +62,29 @@ export function LoginForm() {
   async function onSubmit(values: LoginValues) {
     setSubmitting(true);
     try {
-      const credential = await signInWithEmailAndPassword(
-        getFirebaseAuth(),
-        values.email,
-        values.password
-      );
+      const auth = getFirebaseAuth();
+      let credential;
+      try {
+        credential = await signInWithEmailAndPassword(auth, values.email, values.password);
+      } catch (firebaseError) {
+        const code = firebaseErrorCode(firebaseError);
+        if (!["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"].includes(code)) {
+          throw firebaseError;
+        }
+
+        const response = await fetch("/api/sso/eazytool-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: values.email, password: values.password }),
+        });
+        const data = (await response.json().catch(() => ({}))) as { token?: string; error?: string };
+        if (!response.ok || !data.token) {
+          throw Object.assign(new Error(data.error ?? "Incorrect email or password."), {
+            code: response.status === 429 ? "auth/too-many-requests" : "auth/invalid-credential",
+          });
+        }
+        credential = await signInWithCustomToken(auth, data.token);
+      }
 
       const snap = await getDoc(doc(getFirebaseDb(), COLLECTIONS.users, credential.user.uid));
       const role = snap.exists() ? snap.data().role : "customer";
