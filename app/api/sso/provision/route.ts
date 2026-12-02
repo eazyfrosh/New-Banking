@@ -8,6 +8,7 @@ interface ProvisionBody {
   email?: string;
   firstName?: string;
   lastName?: string;
+  password?: string;
   balance?: number;
   transactions?: NexovaTransaction[];
 }
@@ -39,11 +40,23 @@ export async function POST(request: Request) {
   if (!email || !firstName || typeof lastName !== "string") {
     return NextResponse.json({ error: "email, firstName, and lastName are required." }, { status: 400 });
   }
+  const password = body?.password;
+  if (password !== undefined && (typeof password !== "string" || password.length < 8)) {
+    return NextResponse.json({ error: "Password must be at least 8 characters." }, { status: 400 });
+  }
 
   const balance = typeof body?.balance === "number" && Number.isFinite(body.balance) ? body.balance : undefined;
   const transactions = Array.isArray(body?.transactions) ? body.transactions : undefined;
   if (body?.bankingProfileId !== undefined && (typeof body.bankingProfileId !== "string" || !/^bank_[a-f0-9-]{36}$/.test(body.bankingProfileId))) return NextResponse.json({ error: "Invalid banking profile." }, { status: 400 });
-  const result = await provisionSsoUser({ email, firstName, lastName, balance, transactions, bankingProfileId: body?.bankingProfileId });
+  const result = await provisionSsoUser({
+    email,
+    firstName,
+    lastName,
+    password,
+    balance,
+    transactions,
+    bankingProfileId: body?.bankingProfileId,
+  });
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 502 });
   }

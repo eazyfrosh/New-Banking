@@ -26,6 +26,8 @@ interface ProvisionInput {
   email: string;
   firstName: string;
   lastName: string;
+  /** Optional Banking Platform password, supplied only over the authenticated server-to-server provisioning request. */
+  password?: string;
   /** The licensee's current balance on Nexova's Banking Platform, mirrored onto this account's Current Account balance on every handoff. */
   balance?: number;
   /** The licensee's full Nexova transaction history, mirrored into this account's own transactions collection on every handoff. */
@@ -62,7 +64,13 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
       if (code !== "auth/user-not-found") throw err;
 
       const created = await auth.createUser({
-        ...(input.bankingProfileId ? { uid: `eazytool_${input.bankingProfileId}` } : { email: input.email, password: randomBytes(24).toString("hex"), emailVerified: true }),
+        ...(input.bankingProfileId
+          ? { uid: `eazytool_${input.bankingProfileId}` }
+          : {
+              email: input.email,
+              password: input.password ?? randomBytes(24).toString("hex"),
+              emailVerified: true,
+            }),
         displayName: `${input.firstName} ${input.lastName}`,
       });
       uid = created.uid;
@@ -82,7 +90,10 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
     }
 
     // Refresh existing customer profiles as well as newly provisioned accounts.
-    await auth.updateUser(uid, { displayName: `${input.firstName} ${input.lastName}`.trim() });
+    await auth.updateUser(uid, {
+      displayName: `${input.firstName} ${input.lastName}`.trim(),
+      ...(input.password ? { password: input.password, emailVerified: true } : {}),
+    });
     await getAdminDb().collection(COLLECTIONS.users).doc(uid).set({
       email: input.email, firstName: input.firstName, lastName: input.lastName,
       updatedAt: new Date().toISOString(),
