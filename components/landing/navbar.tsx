@@ -9,12 +9,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const links = [
-  { href: "#features", label: "Features" },
+  { href: "#features", label: "Banking" },
   { href: "#cards", label: "Cards" },
-  { href: "#savings", label: "Savings" },
-  { href: "#loans", label: "Loans" },
-  { href: "#investments", label: "Investments" },
-  { href: "#faq", label: "FAQ" },
+  { href: "#savings", label: "Wealth" },
+  { href: "#security", label: "Security" },
+  { href: "#faq", label: "Help" },
 ];
 
 export function Navbar() {
@@ -31,11 +30,11 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 transition-all",
-        scrolled ? "glass shadow-sm" : "bg-transparent"
+        "sticky top-0 z-40 border-b transition-all",
+        scrolled ? "glass border-border/60 shadow-sm" : "border-transparent bg-background/70 backdrop-blur-xl"
       )}
     >
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5 sm:px-6">
         <Logo />
 
         <div className="hidden items-center gap-8 lg:flex">
@@ -54,8 +53,8 @@ export function Navbar() {
           <Button asChild variant="ghost">
             <Link href="/login">Sign in</Link>
           </Button>
-          <Button asChild variant="gradient">
-            <Link href="/register">Open an account</Link>
+          <Button asChild className="rounded-full px-5">
+            <Link href="/register">Get started</Link>
           </Button>
         </div>
 

@@ -67,7 +67,7 @@ export function SsoHandler() {
       <Loader2 className="size-8 animate-spin text-muted-foreground" />
       <div>
         <h1 className="text-xl font-semibold tracking-tight">Signing you in</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Connecting your Nexova account to Novaofficial…</p>
+        <p className="text-muted-foreground mt-1 text-sm">Connecting your Nexova account to NovaBank…</p>
       </div>
     </div>
   );

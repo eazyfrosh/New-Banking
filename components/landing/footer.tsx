@@ -24,12 +24,12 @@ const columns = [
 
 export function Footer() {
   return (
-    <footer className="border-border/60 border-t px-6 py-16">
+    <footer className="border-t border-white/10 bg-primary px-6 py-16 text-primary-foreground">
       <div className="mx-auto max-w-6xl">
         <div className="grid gap-10 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
           <div>
             <Logo />
-            <p className="text-muted-foreground mt-4 max-w-xs text-sm">
+            <p className="mt-4 max-w-xs text-sm leading-6 text-primary-foreground/60">
               Modern digital banking for spending, saving, borrowing and
               investing — all in one beautifully designed app.
             </p>
@@ -37,7 +37,7 @@ export function Footer() {
               {[AtSign, Globe, MessageCircle, Send].map((Icon, i) => (
                 <span
                   key={i}
-                  className="bg-muted text-muted-foreground hover:bg-primary hover:text-primary-foreground flex size-9 items-center justify-center rounded-full transition-colors"
+                  className="flex size-9 items-center justify-center rounded-full bg-white/10 text-white/60 transition-colors hover:bg-accent hover:text-white"
                 >
                   <Icon className="size-4" />
                 </span>
@@ -53,7 +53,7 @@ export function Footer() {
                   <li key={link}>
                     <Link
                       href="#"
-                      className="text-muted-foreground hover:text-foreground text-sm transition-colors"
+                      className="text-sm text-primary-foreground/60 transition-colors hover:text-primary-foreground"
                     >
                       {link}
                     </Link>
@@ -64,8 +64,8 @@ export function Footer() {
           ))}
         </div>
 
-        <div className="border-border/60 text-muted-foreground mt-12 flex flex-col gap-4 border-t pt-8 text-xs sm:flex-row sm:items-center sm:justify-between">
-          <p>&copy; {new Date().getFullYear()} Novaofficial. All rights reserved.</p>
+        <div className="mt-12 flex flex-col gap-4 border-t border-white/10 pt-8 text-xs text-primary-foreground/50 sm:flex-row sm:items-center sm:justify-between">
+          <p>&copy; {new Date().getFullYear()} NovaBank. All rights reserved.</p>
           <p>This is a demo application. No real funds are held or transferred.</p>
         </div>
       </div>

@@ -42,11 +42,11 @@ export function AccountCard({
   }
 
   return (
-    <Card className="relative overflow-hidden">
-      <div className="bg-mesh pointer-events-none absolute inset-0 opacity-60" />
+    <Card className="relative overflow-hidden border-border/70 bg-card shadow-sm transition-all hover:border-primary/20 hover:shadow-md">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-accent to-transparent opacity-80" />
       <CardContent className="relative flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <span className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary">
             <Icon className="size-5" />
           </span>
           <div className="flex items-center gap-1.5">

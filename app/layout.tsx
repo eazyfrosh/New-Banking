@@ -29,11 +29,11 @@ function resolveMetadataBase(): URL {
 export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(),
   title: {
-    default: "Novaofficial — Modern Digital Banking",
-    template: "%s · Novaofficial",
+    default: "NovaBank — Banking made beautifully simple",
+    template: "%s · NovaBank",
   },
   description:
-    "Novaofficial is a premium digital banking platform for everyday spending, saving, investing and borrowing — all in one beautifully designed app.",
+    "NovaBank brings everyday spending, saving, investing and borrowing into one clear, secure digital banking experience.",
   keywords: [
     "digital bank",
     "online banking",
@@ -49,8 +49,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e0e14" },
+    { media: "(prefers-color-scheme: light)", color: "#f8f7f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#101a29" },
   ],
 };
 

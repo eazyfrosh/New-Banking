@@ -28,16 +28,21 @@ export function AppShell({
   const { t } = useI18n();
 
   return (
-    <div className="bg-background flex min-h-svh">
-      <aside className="bg-sidebar text-sidebar-foreground sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-r border-sidebar-border/60 p-4 lg:flex">
-        <div className="flex items-center justify-between px-2 py-2">
+    <div className="flex min-h-svh bg-secondary/35">
+      <aside className="sticky top-0 hidden h-svh w-72 shrink-0 flex-col border-r border-sidebar-border/60 bg-sidebar px-4 py-5 text-sidebar-foreground lg:flex">
+        <div className="flex items-center justify-between px-2 py-1">
           <Logo className="text-sidebar-foreground" />
         </div>
-        <Badge variant="secondary" className="mx-2 mt-1 w-fit">
+        <Badge variant="secondary" className="mx-2 mt-3 w-fit border-0 bg-white/8 text-[10px] uppercase tracking-wider text-sidebar-foreground/60">
           {roleLabel}
         </Badge>
-        <div className="mt-6 flex-1 overflow-y-auto">
+        <p className="mx-3 mt-8 text-[10px] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/35">Workspace</p>
+        <div className="mt-2 flex-1 overflow-y-auto">
           <SidebarNav items={navItems} />
+        </div>
+        <div className="mx-2 rounded-2xl border border-white/8 bg-white/5 p-4">
+          <p className="text-xs font-medium">Need a hand?</p>
+          <p className="mt-1 text-[11px] leading-4 text-sidebar-foreground/50">Visit the help centre for fast answers.</p>
         </div>
       </aside>
 
@@ -55,7 +60,7 @@ export function AppShell({
       </Sheet>
 
       <div className="flex min-h-svh flex-1 flex-col">
-        <header className="glass sticky top-0 z-30 flex items-center gap-3 px-4 py-3 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/70 bg-background/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
           <Button
             variant="ghost"
             size="icon"
@@ -75,7 +80,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1500px] flex-1 p-4 sm:p-6 lg:p-8 xl:p-10">{children}</main>
       </div>
     </div>
   );

@@ -3,43 +3,44 @@
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
 export function Hero() {
   return (
-    <section className="bg-mesh relative overflow-hidden px-6 pt-16 pb-24 sm:pt-24">
-      <div className="mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-2">
+    <section className="relative overflow-hidden px-5 pb-20 pt-12 sm:px-6 sm:pb-28 sm:pt-20">
+      <div className="absolute inset-0 -z-10 bg-[linear-gradient(120deg,var(--background)_15%,color-mix(in_oklch,var(--secondary)_65%,white)_100%)]" />
+      <div className="absolute -left-40 top-10 -z-10 size-[32rem] rounded-full bg-accent/10 blur-3xl" />
+      <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
         <div>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="border-border/60 bg-card/60 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium shadow-sm backdrop-blur"
+            className="inline-flex items-center gap-2 rounded-full border border-primary/10 bg-card/75 px-3.5 py-1.5 text-xs font-medium text-primary shadow-sm backdrop-blur"
           >
-            <Sparkles className="text-accent size-3.5" />
-            Trusted by 2M+ people worldwide
+            <span className="size-1.5 rounded-full bg-accent" />
+            Modern banking, without the noise
           </motion.div>
 
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="mt-6 text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-6xl"
+            className="mt-7 max-w-2xl text-5xl font-semibold leading-[1.02] tracking-[-0.055em] text-balance sm:text-6xl xl:text-7xl"
           >
-            Banking, reimagined for how you actually live.
+            Your money should feel <span className="text-primary">simple.</span>
           </motion.h1>
 
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-muted-foreground mt-6 max-w-lg text-lg text-balance"
+            className="mt-6 max-w-xl text-base leading-7 text-muted-foreground text-balance sm:text-lg"
           >
-            One elegant app for spending, saving, investing and borrowing —
-            with instant transfers, smart insights, and security built into
-            every tap.
+            Spend, save, invest and borrow from one beautifully clear account.
+            NovaBank keeps everyday banking organized, protected and always within reach.
           </motion.p>
 
           <motion.div
@@ -48,16 +49,15 @@ export function Hero() {
             transition={{ duration: 0.6, delay: 0.3 }}
             className="mt-8 flex flex-wrap items-center gap-3"
           >
-            <Button asChild size="lg" variant="gradient">
+            <Button asChild size="lg" className="h-13 rounded-full px-7">
               <Link href="/register">
                 Open a free account
                 <ArrowRight className="size-4" />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
+            <Button asChild size="lg" variant="ghost" className="rounded-full px-5">
               <a href="#how-it-works">
-                See how it works
-                <ArrowUpRight className="size-4" />
+                Explore NovaBank
               </a>
             </Button>
           </motion.div>
@@ -66,10 +66,11 @@ export function Hero() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 0.45 }}
-            className="text-muted-foreground mt-8 flex items-center gap-2 text-xs"
+            className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground"
           >
-            <ShieldCheck className="text-success size-4" />
-            FDIC-style insured demo balances &middot; No hidden fees &middot; Cancel anytime
+            {["No monthly fees", "Clear controls", "Protected access"].map((item) => (
+              <span key={item} className="flex items-center gap-1.5"><Check className="size-3.5 text-accent" />{item}</span>
+            ))}
           </motion.div>
         </div>
 
@@ -77,33 +78,33 @@ export function Hero() {
           initial={{ opacity: 0, scale: 0.94, y: 24 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.2 }}
-          className="relative mx-auto w-full max-w-lg"
+          className="relative mx-auto w-full max-w-2xl"
         >
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/60 bg-secondary shadow-2xl shadow-primary/15">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-white/70 bg-secondary shadow-[0_30px_80px_-35px_rgba(9,25,48,.45)] sm:rounded-[2.5rem]">
             <Image
-              src="/hero-woman-phone.png"
-              alt="Woman smiling while using her mobile banking app"
+              src="/novabank-hero-v2.png"
+              alt="NovaBank customer managing her finances from her phone"
               fill
               priority
-              sizes="(max-width: 1024px) 90vw, 520px"
+              sizes="(max-width: 1024px) 92vw, 650px"
               className="object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-primary/25 via-transparent to-white/10" />
+            <div className="absolute inset-0 bg-gradient-to-t from-primary/25 via-transparent to-white/5" />
           </div>
 
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, delay: 0.6 }}
-            className="glass absolute -bottom-5 left-5 rounded-2xl p-4 shadow-xl sm:-left-6 sm:bottom-8"
+            className="glass absolute -bottom-6 left-4 rounded-2xl p-4 shadow-xl sm:-left-7 sm:bottom-8 sm:p-5"
           >
             <div className="flex items-center gap-2.5">
               <div className="bg-success/15 flex size-8 items-center justify-center rounded-full">
                 <ShieldCheck className="text-success size-4" />
               </div>
               <div>
-                <p className="text-muted-foreground text-[10px]">Your money, protected</p>
-                <p className="text-sm font-semibold">Secure by design</p>
+                <p className="text-muted-foreground text-[10px] uppercase tracking-[0.14em]">Protection active</p>
+                <p className="text-sm font-semibold">Your account is secure</p>
               </div>
             </div>
           </motion.div>

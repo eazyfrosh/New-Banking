@@ -27,7 +27,7 @@ const points = [
 
 export function Security() {
   return (
-    <section className="px-6 py-24">
+    <section id="security" className="px-5 py-24 sm:px-6 sm:py-28">
       <div className="mx-auto grid max-w-6xl items-center gap-16 lg:grid-cols-2">
         <Reveal>
           <span className="text-primary text-xs font-semibold tracking-widest uppercase">
@@ -37,7 +37,7 @@ export function Security() {
             Your money, protected at every layer
           </h2>
           <p className="text-muted-foreground mt-4 text-lg text-balance">
-            Novaofficial is built on the same security standards used by leading
+            NovaBank is built on the same security standards used by leading
             financial institutions — so you can bank with confidence.
           </p>
 

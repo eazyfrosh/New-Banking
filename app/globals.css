@@ -4,10 +4,10 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.875rem;
+  --radius: 1rem;
 
-  --background: oklch(0.99 0.003 240);
-  --foreground: oklch(0.18 0.02 260);
+  --background: oklch(0.985 0.006 90);
+  --foreground: oklch(0.18 0.025 252);
 
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.18 0.02 260);
@@ -15,16 +15,16 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.18 0.02 260);
 
-  --primary: oklch(0.32 0.14 265);
+  --primary: oklch(0.27 0.075 250);
   --primary-foreground: oklch(0.98 0.01 260);
 
-  --secondary: oklch(0.95 0.02 260);
+  --secondary: oklch(0.955 0.012 95);
   --secondary-foreground: oklch(0.25 0.05 260);
 
-  --muted: oklch(0.96 0.01 260);
-  --muted-foreground: oklch(0.5 0.03 260);
+  --muted: oklch(0.96 0.01 95);
+  --muted-foreground: oklch(0.48 0.025 252);
 
-  --accent: oklch(0.72 0.16 165);
+  --accent: oklch(0.63 0.13 165);
   --accent-foreground: oklch(0.12 0.02 260);
 
   --destructive: oklch(0.58 0.22 27);
@@ -36,7 +36,7 @@
   --warning: oklch(0.75 0.15 80);
   --warning-foreground: oklch(0.15 0.02 260);
 
-  --border: oklch(0.9 0.01 260);
+  --border: oklch(0.89 0.012 95);
   --input: oklch(0.9 0.01 260);
   --ring: oklch(0.32 0.14 265 / 0.5);
 
@@ -46,7 +46,7 @@
   --chart-4: oklch(0.62 0.2 27);
   --chart-5: oklch(0.6 0.12 310);
 
-  --sidebar: oklch(0.16 0.03 265);
+  --sidebar: oklch(0.205 0.045 250);
   --sidebar-foreground: oklch(0.95 0.01 260);
   --sidebar-primary: oklch(0.72 0.16 165);
   --sidebar-primary-foreground: oklch(0.12 0.02 260);
@@ -171,12 +171,13 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv11", "ss01";
+    background-image: radial-gradient(circle at 75% 0%, color-mix(in oklch, var(--accent) 5%, transparent), transparent 28rem);
   }
 }
 
 @layer utilities {
   .glass {
-    background: color-mix(in oklch, var(--card) 65%, transparent);
+    background: color-mix(in oklch, var(--card) 82%, transparent);
     backdrop-filter: blur(20px) saturate(160%);
     -webkit-backdrop-filter: blur(20px) saturate(160%);
     border: 1px solid color-mix(in oklch, var(--foreground) 8%, transparent);
@@ -197,6 +198,9 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+  }
+  .eyebrow {
+    @apply text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-primary;
   }
   .scrollbar-none::-webkit-scrollbar {
     display: none;

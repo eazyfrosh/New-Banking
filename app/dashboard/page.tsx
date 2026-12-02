@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Receipt } from "lucide-react";
+import { ArrowRight, Receipt, ShieldCheck } from "lucide-react";
 
 import { useAuth } from "@/components/providers/auth-provider";
 import { useI18n } from "@/components/providers/i18n-provider";
@@ -56,40 +56,61 @@ export default function DashboardPage() {
   const portfolioPnL = investments.reduce((sum, inv) => sum + investmentPnL(inv).amount, 0);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 lg:gap-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Financial overview</p>
+          <h1 className="text-3xl font-semibold tracking-[-0.035em]">
             {t("dashboard.welcome", { suffix: profile ? `, ${profile.firstName}` : "" })}
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
             {t("dashboard.welcomeSubtitle")}
           </p>
         </div>
-        <Card className="border-primary/20 bg-primary/5 py-3">
-          <CardContent className="flex items-center gap-3 px-4">
-            <div>
-              <p className="text-muted-foreground text-xs">{t("dashboard.totalBalance", { currency: displayCurrency })}</p>
-              <p className="text-xl font-semibold">
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(320px,.6fr)]">
+        <Card className="relative min-h-64 overflow-hidden border-0 bg-primary text-primary-foreground shadow-[0_28px_60px_-35px_rgba(9,25,48,.8)]">
+          <div className="absolute -right-20 -top-32 size-80 rounded-full border border-white/10" />
+          <div className="absolute -bottom-36 right-14 size-72 rounded-full border border-accent/25" />
+          <CardContent className="relative flex h-full flex-col justify-between py-1">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/55">{t("dashboard.totalBalance", { currency: displayCurrency })}</p>
+              <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/70"><ShieldCheck className="size-3.5 text-accent" /> Protected</span>
+            </div>
+            <div className="mt-10">
+              <p className="text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">
                 <AnimatedCounter value={totalBalance} prefix={getCurrencyInfo(displayCurrency).symbol} decimals={2} />
               </p>
+              <p className="mt-3 text-sm text-white/50">Across all active accounts</p>
             </div>
           </CardContent>
         </Card>
+
+        <div>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">Quick actions</h2>
+            <span className="text-xs text-muted-foreground">Move money</span>
+          </div>
+          <QuickActions />
+        </div>
       </div>
 
-      <QuickActions />
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section>
+        <div className="mb-4 flex items-end justify-between">
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Accounts</p><h2 className="mt-1 text-xl font-semibold tracking-tight">Your money at a glance</h2></div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {accountsLoading
           ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-40" />)
           : accounts.map((account) => (
               <AccountCard key={account.id} account={account} displayCurrency={displayCurrency} rates={rates} />
             ))}
-      </div>
+        </div>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="border-border/70 lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between">
               <CardTitle>{t("dashboard.recentTransactions")}</CardTitle>
             <Button asChild variant="ghost" size="sm">

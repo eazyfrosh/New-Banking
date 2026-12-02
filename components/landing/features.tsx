@@ -20,7 +20,7 @@ const features = [
   {
     icon: ArrowLeftRight,
     title: "Instant transfers",
-    description: "Send money within Novaofficial, to any bank, or across borders in seconds.",
+    description: "Send money within NovaBank, to any bank, or across borders in seconds.",
   },
   {
     icon: PiggyBank,
@@ -46,18 +46,18 @@ const features = [
 
 export function Features() {
   return (
-    <section id="features" className="px-6 py-24">
+    <section id="features" className="px-5 py-24 sm:px-6 sm:py-28">
       <div className="mx-auto max-w-6xl">
         <SectionHeading
           eyebrow="Platform"
           title="Everything your money needs, in one place"
-          description="Novaofficial brings spending, saving, borrowing and investing together — designed to feel effortless."
+          description="NovaBank brings the essentials together in a calm, considered experience that always shows you what matters next."
         />
 
         <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature, i) => (
             <Reveal key={feature.title} delay={(i % 3) * 0.08}>
-              <Card className="h-full transition-shadow hover:shadow-lg">
+              <Card className="h-full border-border/70 bg-card/80 shadow-[0_12px_35px_-28px_rgba(9,25,48,.4)] transition-all hover:-translate-y-1 hover:border-primary/20 hover:shadow-lg">
                 <CardContent className="flex flex-col gap-4">
                   <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-xl">
                     <feature.icon className="size-5" />
