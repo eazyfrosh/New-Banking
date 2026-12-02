@@ -6,7 +6,6 @@ import { Menu } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { Logo } from "@/components/shared/logo";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
-import { ThemeToggle } from "@/components/dashboard/theme-toggle";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { UserMenu } from "@/components/dashboard/user-menu";
 import { DashboardSearch } from "@/components/dashboard/dashboard-search";
@@ -74,7 +73,6 @@ export function AppShell({
           <DashboardSearch />
 
           <div className="ml-auto flex items-center gap-1.5">
-            <ThemeToggle />
             <NotificationBell />
             <UserMenu />
           </div>
