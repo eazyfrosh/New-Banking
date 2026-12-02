@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { signInWithCustomToken, signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithCustomToken, signInWithEmailAndPassword, type UserCredential } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -38,6 +38,8 @@ function firebaseAuthErrorMessage(code: string) {
       return "This account has been suspended. Contact support.";
     case "auth/network-request-failed":
       return "Network error. Check your internet connection and try again.";
+    case "auth/eazytool-unavailable":
+      return "EazyTool banking sign-in is temporarily unavailable. Please try again shortly.";
     default:
       return "Something went wrong. Please try again.";
   }
@@ -63,7 +65,8 @@ export function LoginForm() {
     setSubmitting(true);
     try {
       const auth = getFirebaseAuth();
-      let credential;
+      let credential: UserCredential | null = null;
+      let firebaseFailure: unknown = null;
       try {
         credential = await signInWithEmailAndPassword(auth, values.email, values.password);
       } catch (firebaseError) {
@@ -71,20 +74,35 @@ export function LoginForm() {
         if (!["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"].includes(code)) {
           throw firebaseError;
         }
+        firebaseFailure = firebaseError;
+      }
 
+      // EazyTool-owned accounts use a profile-specific Firebase identity.
+      // Older integrations also created an email-based NovaBank identity, so
+      // a successful Firebase password check alone is not enough to select
+      // the account that receives live EazyTool balance and ledger updates.
+      if (!credential || !credential.user.uid.startsWith("eazytool_")) {
         const response = await fetch("/api/sso/eazytool-login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: values.email, password: values.password }),
         });
         const data = (await response.json().catch(() => ({}))) as { token?: string; error?: string };
-        if (!response.ok || !data.token) {
+        if (response.ok && data.token) {
+          credential = await signInWithCustomToken(auth, data.token);
+        } else if (!credential) {
           throw Object.assign(new Error(data.error ?? "Incorrect email or password."), {
-            code: response.status === 429 ? "auth/too-many-requests" : "auth/invalid-credential",
+            code:
+              response.status === 429
+                ? "auth/too-many-requests"
+                : response.status >= 500
+                  ? "auth/eazytool-unavailable"
+                  : "auth/invalid-credential",
           });
         }
-        credential = await signInWithCustomToken(auth, data.token);
       }
+
+      if (!credential) throw firebaseFailure ?? new Error("Sign-in failed.");
 
       const snap = await getDoc(doc(getFirebaseDb(), COLLECTIONS.users, credential.user.uid));
       const role = snap.exists() ? snap.data().role : "customer";
