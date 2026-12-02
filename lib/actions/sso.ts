@@ -22,6 +22,7 @@ export interface NexovaTransaction {
 }
 
 interface ProvisionInput {
+  bankingProfileId?: string;
   email: string;
   firstName: string;
   lastName: string;
@@ -52,17 +53,17 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
 
     let uid: string;
     try {
-      const existing = await auth.getUserByEmail(input.email);
+      const existing = input.bankingProfileId
+        ? await auth.getUser(`eazytool_${input.bankingProfileId}`)
+        : await auth.getUserByEmail(input.email);
       uid = existing.uid;
     } catch (err) {
       const code = err instanceof Error && "code" in err ? String((err as { code: string }).code) : "";
       if (code !== "auth/user-not-found") throw err;
 
       const created = await auth.createUser({
-        email: input.email,
-        password: randomBytes(24).toString("hex"),
+        ...(input.bankingProfileId ? { uid: `eazytool_${input.bankingProfileId}` } : { email: input.email, password: randomBytes(24).toString("hex"), emailVerified: true }),
         displayName: `${input.firstName} ${input.lastName}`,
-        emailVerified: true,
       });
       uid = created.uid;
 
