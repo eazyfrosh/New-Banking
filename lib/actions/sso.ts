@@ -18,7 +18,15 @@ export interface NexovaTransaction {
   counterpartyAccount?: string;
   recipientBank?: string;
   fee?: number;
+  note?: string;
+  noteType?: "note" | "warning";
   createdAt: string;
+}
+
+export function normalizeTransactionNote(note: unknown, noteType: unknown) {
+  if (note !== undefined && (typeof note !== "string" || note.length > 2000)) throw new Error("Transaction note must be text of at most 2000 characters.");
+  if (noteType !== undefined && noteType !== "note" && noteType !== "warning") throw new Error("Transaction message type must be note or warning.");
+  return { note: typeof note === "string" ? note.replace(/\r\n?/g, "\n").trim() : "", noteType: noteType === "warning" ? "warning" as const : "note" as const };
 }
 
 interface ProvisionInput {
@@ -51,6 +59,8 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
   if (adminError) return { ok: false, error: `Admin SDK unavailable: ${adminError}` };
 
   try {
+    // Validate every message before writing profiles, balances or transaction records.
+    const transactions = input.transactions?.map(tx => ({ ...tx, ...normalizeTransactionNote(tx.note, tx.noteType) }));
     const auth = await getAdminAuth();
 
     let uid: string;
@@ -113,9 +123,9 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
       currentAccountId = await syncCurrentAccountBalance(uid, input.balance);
     }
 
-    if (input.transactions?.length) {
+    if (transactions?.length) {
       currentAccountId ??= await resolveCurrentAccount(uid);
-      await syncTransactions(uid, input.transactions, currentAccountId);
+      await syncTransactions(uid, transactions, currentAccountId);
     }
 
     const token = await auth.createCustomToken(uid);
@@ -205,6 +215,7 @@ async function syncTransactions(
         counterpartyAccount: tx.counterpartyAccount,
         recipientBank: tx.recipientBank,
         fee: tx.fee,
+        ...normalizeTransactionNote(tx.note, tx.noteType),
         createdAt: tx.createdAt,
       }),
     );

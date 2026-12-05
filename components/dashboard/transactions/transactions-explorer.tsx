@@ -235,7 +235,7 @@ export function TransactionsExplorer() {
       )}
 
       <TransactionReceiptDialog
-        transaction={selectedTx}
+        transaction={selectedTx ? transactions.find(tx => tx.id === selectedTx.id) ?? selectedTx : null}
         onOpenChange={(open) => !open && setSelectedTx(null)}
       />
     </div>

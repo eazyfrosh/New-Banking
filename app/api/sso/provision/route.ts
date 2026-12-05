@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 
-import { provisionSsoUser, type NexovaTransaction } from "@/lib/actions/sso";
+import { normalizeTransactionNote, provisionSsoUser, type NexovaTransaction } from "@/lib/actions/sso";
 
 interface ProvisionBody {
   bankingProfileId?: string;
@@ -47,6 +47,8 @@ export async function POST(request: Request) {
 
   const balance = typeof body?.balance === "number" && Number.isFinite(body.balance) ? body.balance : undefined;
   const transactions = Array.isArray(body?.transactions) ? body.transactions : undefined;
+  try { transactions?.forEach(tx => normalizeTransactionNote(tx.note, tx.noteType)); }
+  catch { return NextResponse.json({ error: "Invalid transaction note or warning." }, { status: 400 }); }
   if (body?.bankingProfileId !== undefined && (typeof body.bankingProfileId !== "string" || !/^bank_[a-f0-9-]{36}$/.test(body.bankingProfileId))) return NextResponse.json({ error: "Invalid banking profile." }, { status: 400 });
   const result = await provisionSsoUser({
     email,

@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TransactionNote } from "./transaction-note";
 
 interface TransactionReceiptDialogProps {
   transaction: Transaction | null;
@@ -299,6 +300,7 @@ export function TransactionReceiptDialog({ transaction, onOpenChange }: Transact
                   />
                 )}
               </div>
+              {transaction.note?.trim() && <div className="py-4"><TransactionNote note={transaction.note} noteType={transaction.noteType} /></div>}
             </div>
 
             <div className="receipt-no-print flex flex-wrap gap-2 px-6 py-5">

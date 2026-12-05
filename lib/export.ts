@@ -94,6 +94,7 @@ export function exportReceiptToPdf(
   rows.push(["Description", transaction.description]);
   if (transaction.fee) rows.push(["Fee", formatCurrency(transaction.fee, transaction.currency)]);
   rows.push(["Currency", transaction.currency]);
+  if (transaction.note?.trim()) rows.push([transaction.noteType === "warning" ? "Warning" : "Note", transaction.note]);
 
   autoTable(doc, {
     startY: 55,

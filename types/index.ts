@@ -95,6 +95,8 @@ export interface Transaction {
   recurringInterval?: "daily" | "weekly" | "monthly";
   scheduledFor?: string;
   fee?: number;
+  note?: string;
+  noteType?: "note" | "warning";
   createdAt: string;
 }
 
