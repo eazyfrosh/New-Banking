@@ -4,6 +4,7 @@ import { createHash, randomBytes } from "crypto";
 import { getAdminAuth, getAdminDb, getAdminInitError } from "@/lib/firebase/admin";
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { initializeCustomerAccount } from "@/lib/actions/onboarding";
+import { reconcileEazyToolLedger, type NativeLedger } from "@/lib/actions/ledger-sync";
 
 export interface NexovaTransaction {
   id: string;
@@ -21,6 +22,9 @@ export interface NexovaTransaction {
   note?: string;
   noteType?: "note" | "warning";
   createdAt: string;
+  novaBankTransactionId?: string;
+  novaBankUserId?: string;
+  novaBankAccountId?: string;
 }
 
 export function normalizeTransactionNote(note: unknown, noteType: unknown) {
@@ -30,6 +34,7 @@ export function normalizeTransactionNote(note: unknown, noteType: unknown) {
 }
 
 interface ProvisionInput {
+  ledgerSyncVersion?: number;
   bankingProfileId?: string;
   email: string;
   firstName: string;
@@ -42,7 +47,7 @@ interface ProvisionInput {
   transactions?: NexovaTransaction[];
 }
 
-export type ProvisionResult = { ok: true; token: string } | { ok: false; error: string };
+export type ProvisionResult = { ok: true; token: string; ledgerSyncVersion?: number; nativeLedger?: NativeLedger } | { ok: false; error: string };
 
 /**
  * Single-sign-on entry point from Nexova's Banking Platform: given the
@@ -59,8 +64,10 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
   if (adminError) return { ok: false, error: `Admin SDK unavailable: ${adminError}` };
 
   try {
+    if (input.ledgerSyncVersion !== undefined && input.ledgerSyncVersion !== 2) return { ok: false, error: "Unsupported ledger synchronization protocol." };
     // Validate every message before writing profiles, balances or transaction records.
     const transactions = input.transactions?.map(tx => ({ ...tx, ...normalizeTransactionNote(tx.note, tx.noteType) }));
+    if (input.ledgerSyncVersion === 2 && (typeof input.balance !== "number" || !Number.isFinite(input.balance) || !transactions)) return { ok: false, error: "Invalid ledger synchronization request." };
     const auth = await getAdminAuth();
 
     let uid: string;
@@ -109,6 +116,7 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
       updatedAt: new Date().toISOString(),
     }, { merge: true });
     let currentAccountId: string | undefined;
+    let nativeLedger: NativeLedger | undefined;
     // Remove only NovaBank's old onboarding fixtures. Preserve customer actions.
     const db = getAdminDb();
     await db.runTransaction(async (transaction) => {
@@ -120,16 +128,19 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
       }
     });
     if (typeof input.balance === "number" && Number.isFinite(input.balance)) {
-      currentAccountId = await syncCurrentAccountBalance(uid, input.balance);
+      currentAccountId = await resolveCurrentAccount(uid);
+      // Older EazyTool deployments can ignore the added response fields while
+      // the receiver already preserves their native NovaBank transfers.
+      nativeLedger = await reconcileEazyToolLedger(uid, currentAccountId, input.balance, transactions ?? []);
     }
 
-    if (transactions?.length) {
+    if (!nativeLedger && transactions?.length) {
       currentAccountId ??= await resolveCurrentAccount(uid);
       await syncTransactions(uid, transactions, currentAccountId);
     }
 
     const token = await auth.createCustomToken(uid);
-    return { ok: true, token };
+    return { ok: true, token, ...(nativeLedger ? { ledgerSyncVersion: 2, nativeLedger } : {}) };
   } catch (err) {
     console.error("[sso] provisionSsoUser failed:", err);
     const message = err instanceof Error ? err.message : String(err);
@@ -164,13 +175,6 @@ async function resolveCurrentAccount(uid: string): Promise<string> {
     isPrimary: true,
     createdAt: new Date().toISOString(),
   });
-  return accountId;
-}
-
-async function syncCurrentAccountBalance(uid: string, balance: number): Promise<string> {
-  const db = getAdminDb();
-  const accountId = await resolveCurrentAccount(uid);
-  await db.collection(COLLECTIONS.accounts).doc(accountId).set({ balance }, { merge: true });
   return accountId;
 }
 

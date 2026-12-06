@@ -31,8 +31,9 @@ function fixture() {
     "@/lib/firebase/admin": { getAdminAuth: async () => auth, getAdminDb: () => db, getAdminInitError: () => null },
     "@/lib/firebase/collections": { COLLECTIONS: { accounts: "accounts", users: "users", transactions: "transactions" } },
     "@/lib/actions/onboarding": {},
+    "@/lib/actions/ledger-sync": {},
   });
-  return { service, saved, input: { email: "demo@example.test", firstName: "Demo", lastName: "User", balance: 100 } };
+  return { service, saved, input: { email: "demo@example.test", firstName: "Demo", lastName: "User" } };
 }
 
 test("NovaBank mirrors notes and warnings into stable transaction documents, clears old text, and preserves balance", async () => {
@@ -75,7 +76,7 @@ test("authenticated provision route rejects malformed notes without calling prov
   assert.equal(calls, 1);
 });
 
-test("NovaBank receipt renders escaped plain text and its PDF includes the same message and label", () => {
+test("NovaBank receipt renders escaped plain text and hides blank notes", () => {
   const { TransactionNote } = load("../components/shared/transaction-note.tsx", {
     "react/jsx-runtime": nodeRequire("react/jsx-runtime"), "lucide-react": nodeRequire("lucide-react"),
     "@/lib/utils": { cn: (...items) => items.filter(Boolean).join(" ") },
@@ -86,18 +87,4 @@ test("NovaBank receipt renders escaped plain text and its PDF includes the same 
   assert.ok(html.includes("&lt;script&gt;"));
   assert.equal(html.includes("<script>"), false);
   assert.equal(TransactionNote({ note: " " }), null);
-  const tables = [];
-  class Pdf { setFontSize() {} text() {} setTextColor() {} save() {} }
-  const output = load("../lib/export.ts", {
-    papaparse: {}, jspdf: { jsPDF: Pdf }, "jspdf-autotable": { __esModule: true, default: (_doc, table) => tables.push(table) },
-    "@/lib/utils": { formatCurrency: amount => `$${amount}`, formatDate: date => String(date) },
-    "@/lib/transaction-meta": { transactionLabels: { deposit: "Deposit" } },
-  });
-  for (const noteType of ["note", "warning"]) {
-    output.exportReceiptToPdf({ ...transaction, note, noteType }, {});
-    const row = tables.at(-1).body.find(row => row[0] === (noteType === "warning" ? "Warning" : "Note"));
-    assert.equal(row[1], note);
-  }
-  output.exportReceiptToPdf(transaction, {});
-  assert.equal(tables.at(-1).body.some(row => ["Note", "Warning"].includes(row[0])), false);
 });

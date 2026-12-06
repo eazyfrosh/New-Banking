@@ -4,6 +4,7 @@ import { timingSafeEqual } from "crypto";
 import { normalizeTransactionNote, provisionSsoUser, type NexovaTransaction } from "@/lib/actions/sso";
 
 interface ProvisionBody {
+  ledgerSyncVersion?: number;
   bankingProfileId?: string;
   email?: string;
   firstName?: string;
@@ -58,10 +59,11 @@ export async function POST(request: Request) {
     balance,
     transactions,
     bankingProfileId: body?.bankingProfileId,
+    ledgerSyncVersion: body?.ledgerSyncVersion,
   });
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 502 });
   }
 
-  return NextResponse.json({ token: result.token });
+  return NextResponse.json({ token: result.token, ...(result.nativeLedger ? { ledgerSyncVersion: 2, nativeLedger: result.nativeLedger } : {}) });
 }

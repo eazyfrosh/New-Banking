@@ -44,6 +44,7 @@ test("EazyTool banking passwords are applied to new and existing NovaBank identi
       if (id.endsWith("/admin")) return { getAdminAuth: async () => auth, getAdminDb: () => db, getAdminInitError: () => null };
       if (id.endsWith("/collections")) return { COLLECTIONS: { users: "users", transactions: "transactions" } };
       if (id.endsWith("/onboarding")) return { initializeCustomerAccount: async () => ({ ok: true }) };
+      if (id.endsWith("/ledger-sync")) return {};
       throw new Error(id);
     },
   });

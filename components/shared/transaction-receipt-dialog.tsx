@@ -17,7 +17,6 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/providers/auth-provider";
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { getOne } from "@/lib/services/firestore-helpers";
-import { listTransactions } from "@/lib/services/transactions";
 import { exportReceiptToPdf } from "@/lib/export";
 import { transactionLabels, statusColors } from "@/lib/transaction-meta";
 import { cn, formatCurrency, formatDate, maskAccountNumber } from "@/lib/utils";
@@ -49,30 +48,6 @@ function useLazyAccount(accountId: string | undefined) {
     queryKey: ["receipt", "account", accountId],
     queryFn: () => getOne<Account>(COLLECTIONS.accounts, accountId!),
     enabled: !!accountId,
-  });
-}
-
-/**
- * "Balance after" only has an unconditionally correct answer for an
- * account's single most-recent transaction - it's just the account's
- * current balance. For any older transaction it would require replaying
- * every transaction since, which isn't safe to assume starts from zero
- * (accounts created before the zero-balance default had a nonzero seeded
- * starting balance that was never itself recorded as a transaction). So
- * this only returns a value for the latest transaction on the account,
- * and undefined otherwise - matching "(if available)".
- */
-function useIsLatestForAccount(transaction: Transaction | null) {
-  return useQuery({
-    queryKey: ["receipt", "latest-for-account", transaction?.userId, transaction?.accountId, transaction?.id],
-    queryFn: async () => {
-      const all = await listTransactions(transaction!.userId);
-      const forAccount = all.filter((t) => t.accountId === transaction!.accountId);
-      if (forAccount.length === 0) return false;
-      const latest = forAccount.reduce((a, b) => (a.createdAt > b.createdAt ? a : b));
-      return latest.id === transaction!.id;
-    },
-    enabled: !!transaction,
   });
 }
 
@@ -193,10 +168,8 @@ export function TransactionReceiptDialog({ transaction, onOpenChange }: Transact
 
   const { data: ownerProfile, isLoading: ownerLoading } = useLazyProfile(transaction?.userId, myProfile);
   const { data: account, isLoading: accountLoading } = useLazyAccount(transaction?.accountId);
-  const { data: isLatest } = useIsLatestForAccount(transaction);
 
   const loading = ownerLoading || accountLoading;
-  const balanceAfter = isLatest && account ? account.balance : undefined;
 
   const ownerName = ownerProfile ? `${ownerProfile.firstName} ${ownerProfile.lastName}` : undefined;
   const senderName = ownerRole === "sender" ? ownerName : transaction?.counterparty;
@@ -207,7 +180,7 @@ export function TransactionReceiptDialog({ transaction, onOpenChange }: Transact
 
   function handleDownloadPdf() {
     if (!transaction) return;
-    exportReceiptToPdf(transaction, { senderName, recipientName });
+    exportReceiptToPdf(transaction, { senderName, recipientName, senderAccount: senderAccount ? maskAccountNumber(senderAccount) : undefined, recipientAccount: recipientAccount ? maskAccountNumber(recipientAccount) : undefined });
   }
 
   function handlePrint() {
@@ -293,12 +266,6 @@ export function TransactionReceiptDialog({ transaction, onOpenChange }: Transact
                   value={transaction.fee ? formatCurrency(transaction.fee, transaction.currency) : "No fee"}
                 />
                 <DetailRow label="Currency" value={transaction.currency} />
-                {!loading && (
-                  <DetailRow
-                    label="Balance after transaction"
-                    value={balanceAfter !== undefined ? formatCurrency(balanceAfter, transaction.currency) : undefined}
-                  />
-                )}
               </div>
               {transaction.note?.trim() && <div className="py-4"><TransactionNote note={transaction.note} noteType={transaction.noteType} /></div>}
             </div>
