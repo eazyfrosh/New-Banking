@@ -1,12 +1,20 @@
 "use client";
 
+import * as React from "react";
 import { ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
 
+import { useAuth } from "@/components/providers/auth-provider";
+import { updateOwnProfileName } from "@/lib/actions/profile-actions";
+import { canSelfEditProfileName } from "@/lib/profile-access";
 import { initials } from "@/lib/utils";
 import type { UserProfile } from "@/types";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const fields: Array<{ label: string; value: (p: UserProfile) => string }> = [
   { label: "First name", value: (p) => p.firstName },
@@ -18,6 +26,34 @@ const fields: Array<{ label: string; value: (p: UserProfile) => string }> = [
 ];
 
 export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
+  const { user, updateProfile } = useAuth();
+  const canEditName = canSelfEditProfileName(profile.email);
+  const [firstName, setFirstName] = React.useState(profile.firstName);
+  const [lastName, setLastName] = React.useState(profile.lastName);
+  const [submitting, setSubmitting] = React.useState(false);
+
+  async function handleNameSave(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user) return;
+    setSubmitting(true);
+    try {
+      const idToken = await user.getIdToken();
+      const result = await updateOwnProfileName(idToken, { firstName, lastName });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setFirstName(result.firstName);
+      setLastName(result.lastName);
+      updateProfile({ firstName: result.firstName, lastName: result.lastName, selfManagedName: true });
+      toast.success("Profile name updated.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to update profile name.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <Card>
       <CardContent className="flex flex-col gap-6">
@@ -39,10 +75,54 @@ export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
         <div className="bg-muted/50 flex items-start gap-2.5 rounded-xl p-3.5 text-sm">
           <ShieldCheck className="text-primary mt-0.5 size-4 shrink-0" />
           <p className="text-muted-foreground">
-            For your security, identity and KYC details can&apos;t be self-edited. Contact support to
-            request a change.
+            {canEditName
+              ? "You have access to update your profile name. Other identity and KYC details remain protected."
+              : "For your security, identity and KYC details can’t be self-edited. Contact support to request a change."}
           </p>
         </div>
+
+        {canEditName && (
+          <form onSubmit={handleNameSave} className="rounded-xl border p-4">
+            <div className="mb-4">
+              <h3 className="font-semibold">Edit profile name</h3>
+              <p className="text-muted-foreground text-sm">
+                This name appears throughout your NovaBank dashboard.
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <Label htmlFor="profile-first-name">First name</Label>
+                <Input
+                  id="profile-first-name"
+                  value={firstName}
+                  onChange={(event) => setFirstName(event.target.value)}
+                  autoComplete="given-name"
+                  maxLength={50}
+                  required
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="profile-last-name">Last name</Label>
+                <Input
+                  id="profile-last-name"
+                  value={lastName}
+                  onChange={(event) => setLastName(event.target.value)}
+                  autoComplete="family-name"
+                  maxLength={50}
+                  required
+                />
+              </div>
+            </div>
+            <Button
+              type="submit"
+              variant="gradient"
+              className="mt-4"
+              disabled={submitting || !firstName.trim() || !lastName.trim()}
+            >
+              {submitting ? "Saving…" : "Save name"}
+            </Button>
+          </form>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           {fields.map((field) => (

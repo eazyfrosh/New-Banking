@@ -118,6 +118,19 @@ export async function restUpdateUserEmail(uid: string, email: string): Promise<v
   }
 }
 
+export async function restUpdateUserDisplayName(uid: string, displayName: string): Promise<void> {
+  const token = await getAccessToken();
+  const res = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${projectId()}/accounts:update`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ localId: uid, displayName }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.error?.message || `Failed to update display name (${res.status}).`);
+  }
+}
+
 export async function restDeleteUser(uid: string): Promise<void> {
   const token = await getAccessToken();
   const res = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${projectId()}/accounts:delete`, {

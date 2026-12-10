@@ -6,6 +6,12 @@ import { COLLECTIONS } from "@/lib/firebase/collections";
 import { initializeCustomerAccount } from "@/lib/actions/onboarding";
 import { reconcileEazyToolLedger, type NativeLedger } from "@/lib/actions/ledger-sync";
 
+const SELF_SERVICE_NAME_EMAIL = "bankingandfinance251@gmail.com";
+
+function canPreserveSelfManagedName(email: unknown): boolean {
+  return typeof email === "string" && email.trim().toLowerCase() === SELF_SERVICE_NAME_EMAIL;
+}
+
 export interface NexovaTransaction {
   id: string;
   type: string;
@@ -107,12 +113,27 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
     }
 
     // Refresh existing customer profiles as well as newly provisioned accounts.
+    // Once the explicitly allowed account has chosen a dashboard name, preserve
+    // it instead of replacing it with EazyTool's source name on every sync.
+    const existingProfileRef = getAdminDb().collection(COLLECTIONS.users).doc(uid);
+    // Optional call keeps older connector/test doubles compatible; real
+    // Firestore DocumentReference instances always provide get().
+    const existingProfile = await existingProfileRef.get?.();
+    const existingData = existingProfile?.data();
+    const preserveSelfManagedName =
+      existingData?.selfManagedName === true && canPreserveSelfManagedName(existingData.email);
+    const firstName = preserveSelfManagedName
+      ? String(existingData?.firstName ?? input.firstName)
+      : input.firstName;
+    const lastName = preserveSelfManagedName
+      ? String(existingData?.lastName ?? input.lastName)
+      : input.lastName;
     await auth.updateUser(uid, {
-      displayName: `${input.firstName} ${input.lastName}`.trim(),
+      displayName: `${firstName} ${lastName}`.trim(),
       ...(input.password ? { password: input.password, emailVerified: true } : {}),
     });
     await getAdminDb().collection(COLLECTIONS.users).doc(uid).set({
-      email: input.email, firstName: input.firstName, lastName: input.lastName,
+      email: input.email, firstName, lastName,
       updatedAt: new Date().toISOString(),
     }, { merge: true });
     let currentAccountId: string | undefined;

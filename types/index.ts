@@ -7,6 +7,8 @@ export interface UserProfile {
   email: string;
   firstName: string;
   lastName: string;
+  /** Set only by the verified self-service name flow for an explicitly allowed account. */
+  selfManagedName?: boolean;
   phone?: string;
   role: UserRole;
   status: "active" | "suspended" | "closed";
