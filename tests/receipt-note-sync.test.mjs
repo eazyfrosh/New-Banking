@@ -32,6 +32,8 @@ function fixture() {
     "@/lib/firebase/collections": { COLLECTIONS: { accounts: "accounts", users: "users", transactions: "transactions" } },
     "@/lib/actions/onboarding": {},
     "@/lib/actions/ledger-sync": {},
+    "@/lib/actions/profile-photo-store": { mergeProfilePhoto: async () => undefined },
+    "@/lib/profile-photo": { parseProfilePhoto: value => value },
   });
   return { service, saved, input: { email: "demo@example.test", firstName: "Demo", lastName: "User" } };
 }
@@ -65,6 +67,7 @@ test("authenticated provision route rejects malformed notes without calling prov
   const app = fixture();
   let calls = 0;
   const route = load("../app/api/sso/provision/route.ts", {
+    "@/lib/profile-photo": { parseProfilePhoto: value => value },
     "next/server": { NextResponse: { json: (body, init) => Response.json(body, init) } },
     "@/lib/actions/sso": { ...app.service, provisionSsoUser: async () => { calls++; return { ok: true, token: "test-only-token" }; } },
   });

@@ -87,7 +87,8 @@ export async function updateOwnProfileName(
 /**
  * Customers may only change their own preferences here (currency, language,
  * notification channels) - never identity/KYC fields (name, date of birth,
- * phone, address, occupation, photo). Only the admin portal's
+ * phone, address, occupation). Profile pictures use a separate, authenticated
+ * photo-only upload route; they do not change verified identity or KYC. Only the admin portal's
  * adminUpdateProfile can change those, since they must be verifiable and
  * audited, except for the single server-verified name exception above. The
  * allowlist check below is a runtime check, not just a

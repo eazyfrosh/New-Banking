@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 
 import { normalizeTransactionNote, provisionSsoUser, type NexovaTransaction } from "@/lib/actions/sso";
+import { parseProfilePhoto, type ProfilePhoto } from "@/lib/profile-photo";
 
 interface ProvisionBody {
+  profilePhoto?: ProfilePhoto;
   ledgerSyncVersion?: number;
   bankingProfileId?: string;
   email?: string;
@@ -42,6 +44,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "email, firstName, and lastName are required." }, { status: 400 });
   }
   const password = body?.password;
+  let profilePhoto: ProfilePhoto | undefined;
+  try { profilePhoto = parseProfilePhoto(body?.profilePhoto); }
+  catch { return NextResponse.json({ error: "Invalid profile photo." }, { status: 400 }); }
   if (password !== undefined && (typeof password !== "string" || password.length < 8)) {
     return NextResponse.json({ error: "Password must be at least 8 characters." }, { status: 400 });
   }
@@ -53,6 +58,7 @@ export async function POST(request: Request) {
   if (body?.bankingProfileId !== undefined && (typeof body.bankingProfileId !== "string" || !/^bank_[a-f0-9-]{36}$/.test(body.bankingProfileId))) return NextResponse.json({ error: "Invalid banking profile." }, { status: 400 });
   const result = await provisionSsoUser({
     email,
+    profilePhoto,
     firstName,
     lastName,
     password,
@@ -65,5 +71,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: 502 });
   }
 
-  return NextResponse.json({ token: result.token, ...(result.nativeLedger ? { ledgerSyncVersion: 2, nativeLedger: result.nativeLedger } : {}) });
+  return NextResponse.json({ token: result.token, ...(result.profilePhoto ? { profilePhoto: result.profilePhoto } : {}), ...(result.nativeLedger ? { ledgerSyncVersion: 2, nativeLedger: result.nativeLedger } : {}) });
 }

@@ -13,6 +13,7 @@ export interface UserProfile {
   role: UserRole;
   status: "active" | "suspended" | "closed";
   photoURL?: string;
+  photoUpdatedAt?: string;
   kycStatus: KycStatus;
   address?: string;
   dateOfBirth?: string;

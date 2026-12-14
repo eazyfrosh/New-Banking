@@ -7,14 +7,13 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/providers/auth-provider";
 import { updateOwnProfileName } from "@/lib/actions/profile-actions";
 import { canSelfEditProfileName } from "@/lib/profile-access";
-import { initials } from "@/lib/utils";
 import type { UserProfile } from "@/types";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ProfilePhotoUpload } from "./profile-photo-upload";
 
 const fields: Array<{ label: string; value: (p: UserProfile) => string }> = [
   { label: "First name", value: (p) => p.firstName },
@@ -57,13 +56,21 @@ export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
   return (
     <Card>
       <CardContent className="flex flex-col gap-6">
+        <ProfilePhotoUpload photoURL={profile.photoURL} name={`${profile.firstName} ${profile.lastName}`} onSave={async file => {
+          if (!user) throw new Error("Please sign in again to change your picture.");
+          const form = new FormData();
+          if (file) form.set("file", file);
+          const response = await fetch("/api/profile/photo", {
+            method: file ? "POST" : "DELETE",
+            headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+            ...(file ? { body: form } : {}),
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.error ?? "Your picture could not be saved. Try again.");
+          updateProfile({ photoURL: result.photoURL, photoUpdatedAt: result.photoUpdatedAt });
+          toast.success(file ? "Profile picture updated." : "Profile picture removed.");
+        }} />
         <div className="flex items-center gap-4">
-          <Avatar className="size-20">
-            <AvatarImage src={profile.photoURL} />
-            <AvatarFallback className="text-lg">
-              {initials(`${profile.firstName} ${profile.lastName}`)}
-            </AvatarFallback>
-          </Avatar>
           <div>
             <p className="font-semibold">
               {profile.firstName} {profile.lastName}

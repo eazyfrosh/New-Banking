@@ -125,6 +125,8 @@ test("the real provision route negotiates v2 and preserves native transfers for 
   const app = fixture();
   const exports = {};
   const dependencies = {
+    "@/lib/actions/profile-photo-store": { mergeProfilePhoto: async () => undefined },
+    "@/lib/profile-photo": { parseProfilePhoto: value => value },
     "@/lib/firebase/admin": { getAdminInitError: () => null, getAdminDb: () => app.db, getAdminAuth: async () => ({ getUserByEmail: async () => ({ uid: "nova-owner" }), updateUser: async () => {}, createCustomToken: async () => "test-token" }) },
     "@/lib/firebase/collections": { COLLECTIONS: { users: "users", accounts: "accounts", transactions: "transactions" } },
     "@/lib/actions/onboarding": {}, "@/lib/actions/ledger-sync": app.service,
@@ -135,7 +137,7 @@ test("the real provision route negotiates v2 and preserves native transfers for 
   assert.equal(legacy.nativeLedger.transactions[0].id, transfer.id);
   assert.equal(app.records.get("accounts/current").balance, 895);
   const routeExports = {};
-  runInNewContext(ts.transpileModule(readFileSync(new URL("../app/api/sso/provision/route.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: routeExports, Buffer, process: { env: { NOVABANK_SSO_SHARED_SECRET: "test-secret" } }, require: name => name === "crypto" ? requireNode(name) : name === "next/server" ? { NextResponse: { json: (body, init) => Response.json(body, init) } } : exports });
+  runInNewContext(ts.transpileModule(readFileSync(new URL("../app/api/sso/provision/route.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: routeExports, Buffer, process: { env: { NOVABANK_SSO_SHARED_SECRET: "test-secret" } }, require: name => name === "crypto" ? requireNode(name) : name === "next/server" ? { NextResponse: { json: (body, init) => Response.json(body, init) } } : name === "@/lib/profile-photo" ? dependencies[name] : exports });
   const response = await routeExports.POST(new Request("https://example.test", { method: "POST", headers: { "x-sso-secret": "test-secret" }, body: JSON.stringify({ email: "demo@example.test", firstName: "Demo", lastName: "User", ledgerSyncVersion: 2, balance: 1000, transactions: [] }) }));
   assert.equal(response.status, 200);
   const body = await response.json();

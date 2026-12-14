@@ -5,6 +5,8 @@ import { getAdminAuth, getAdminDb, getAdminInitError } from "@/lib/firebase/admi
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { initializeCustomerAccount } from "@/lib/actions/onboarding";
 import { reconcileEazyToolLedger, type NativeLedger } from "@/lib/actions/ledger-sync";
+import { mergeProfilePhoto } from "@/lib/actions/profile-photo-store";
+import { parseProfilePhoto, type ProfilePhoto } from "@/lib/profile-photo";
 
 const SELF_SERVICE_NAME_EMAIL = "bankingandfinance251@gmail.com";
 
@@ -40,6 +42,7 @@ export function normalizeTransactionNote(note: unknown, noteType: unknown) {
 }
 
 interface ProvisionInput {
+  profilePhoto?: ProfilePhoto;
   ledgerSyncVersion?: number;
   bankingProfileId?: string;
   email: string;
@@ -53,7 +56,7 @@ interface ProvisionInput {
   transactions?: NexovaTransaction[];
 }
 
-export type ProvisionResult = { ok: true; token: string; ledgerSyncVersion?: number; nativeLedger?: NativeLedger } | { ok: false; error: string };
+export type ProvisionResult = { ok: true; token: string; ledgerSyncVersion?: number; nativeLedger?: NativeLedger; profilePhoto?: ProfilePhoto } | { ok: false; error: string };
 
 /**
  * Single-sign-on entry point from Nexova's Banking Platform: given the
@@ -73,6 +76,7 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
     if (input.ledgerSyncVersion !== undefined && input.ledgerSyncVersion !== 2) return { ok: false, error: "Unsupported ledger synchronization protocol." };
     // Validate every message before writing profiles, balances or transaction records.
     const transactions = input.transactions?.map(tx => ({ ...tx, ...normalizeTransactionNote(tx.note, tx.noteType) }));
+    const incomingPhoto = parseProfilePhoto(input.profilePhoto);
     if (input.ledgerSyncVersion === 2 && (typeof input.balance !== "number" || !Number.isFinite(input.balance) || !transactions)) return { ok: false, error: "Invalid ledger synchronization request." };
     const auth = await getAdminAuth();
 
@@ -136,6 +140,7 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
       email: input.email, firstName, lastName,
       updatedAt: new Date().toISOString(),
     }, { merge: true });
+    const profilePhoto = await mergeProfilePhoto(uid, incomingPhoto);
     let currentAccountId: string | undefined;
     let nativeLedger: NativeLedger | undefined;
     // Remove only NovaBank's old onboarding fixtures. Preserve customer actions.
@@ -161,7 +166,7 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
     }
 
     const token = await auth.createCustomToken(uid);
-    return { ok: true, token, ...(nativeLedger ? { ledgerSyncVersion: 2, nativeLedger } : {}) };
+    return { ok: true, token, ...(profilePhoto ? { profilePhoto } : {}), ...(nativeLedger ? { ledgerSyncVersion: 2, nativeLedger } : {}) };
   } catch (err) {
     console.error("[sso] provisionSsoUser failed:", err);
     const message = err instanceof Error ? err.message : String(err);
