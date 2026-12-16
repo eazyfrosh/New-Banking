@@ -4,8 +4,10 @@ import { timingSafeEqual } from "crypto";
 import { normalizeTransactionNote, provisionSsoUser, type NexovaTransaction } from "@/lib/actions/sso";
 import { parseProfilePhoto, type ProfilePhoto } from "@/lib/profile-photo";
 import { parseLinkedAccount, type LinkedAccount } from "@/lib/actions/linked-account";
+import { parseDeletedTransactions, type DeletedTransaction } from "@/lib/actions/ledger-sync";
 
 interface ProvisionBody {
+  deletedTransactions?: DeletedTransaction[];
   ledgerAccount?: LinkedAccount;
   profilePhoto?: ProfilePhoto;
   ledgerSyncVersion?: number;
@@ -46,6 +48,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "email, firstName, and lastName are required." }, { status: 400 });
   }
   const password = body?.password;
+  let deletedTransactions: DeletedTransaction[] | undefined;
+  try { if (body?.deletedTransactions !== undefined) deletedTransactions = parseDeletedTransactions(body.deletedTransactions); }
+  catch { return NextResponse.json({ error: "Invalid deleted transactions." }, { status: 400 }); }
   let ledgerAccount: LinkedAccount | undefined;
   try { if (body?.ledgerSyncVersion === 3) ledgerAccount = parseLinkedAccount(body.ledgerAccount); }
   catch { return NextResponse.json({ error: "Invalid linked account." }, { status: 400 }); }
@@ -62,6 +67,7 @@ export async function POST(request: Request) {
   catch { return NextResponse.json({ error: "Invalid transaction note or warning." }, { status: 400 }); }
   if (body?.bankingProfileId !== undefined && (typeof body.bankingProfileId !== "string" || !/^bank_[a-f0-9-]{36}$/.test(body.bankingProfileId))) return NextResponse.json({ error: "Invalid banking profile." }, { status: 400 });
   const result = await provisionSsoUser({
+    deletedTransactions,
     email,
     profilePhoto,
     firstName,
@@ -77,5 +83,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: 502 });
   }
 
-  return NextResponse.json({ token: result.token, ...(result.profilePhoto ? { profilePhoto: result.profilePhoto } : {}), ...(result.nativeLedger ? { ledgerSyncVersion: result.ledgerSyncVersion, ...(result.linkedAccountId ? { linkedAccountId: result.linkedAccountId } : {}), nativeLedger: result.nativeLedger } : {}) });
+  return NextResponse.json({ token: result.token, ...(result.profilePhoto ? { profilePhoto: result.profilePhoto } : {}), ...(result.nativeLedger ? { deletedTransactionIds: result.deletedTransactionIds, ledgerSyncVersion: result.ledgerSyncVersion, ...(result.linkedAccountId ? { linkedAccountId: result.linkedAccountId } : {}), nativeLedger: result.nativeLedger } : {}) });
 }

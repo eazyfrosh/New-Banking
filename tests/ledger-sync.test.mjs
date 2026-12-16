@@ -18,9 +18,9 @@ function fixture() {
       const result = await fn({ get: async ref => {
         if (ref.key) return { data: () => structuredClone(records.get(ref.key)) };
         return { docs: docsFor(ref.collection, ref.uid) };
-      }, update: (ref, value) => writes.set(ref.key, { ...records.get(ref.key), ...value }), set: (ref, value, options) => writes.set(ref.key, options?.merge ? { ...records.get(ref.key), ...value } : value) });
+      }, delete: ref => writes.set(ref.key, null), update: (ref, value) => writes.set(ref.key, { ...records.get(ref.key), ...value }), set: (ref, value, options) => writes.set(ref.key, options?.merge ? { ...records.get(ref.key), ...value } : value) });
       assert.ok(writes.size <= 500, "Must stay within the Firestore write limit");
-      for (const [key, value] of writes) records.set(key, structuredClone(value));
+      for (const [key, value] of writes) value === null ? records.delete(key) : records.set(key, structuredClone(value));
       return result;
     }); tail = job.catch(() => {}); return job;
   } };
@@ -29,6 +29,35 @@ function fixture() {
   return { service: exports, records, db };
 }
 const acknowledge = (extra = {}) => ({ ...transfer, id: "eazytool-imported-id", novaBankTransactionId: transfer.id, novaBankUserId: "nova-owner", novaBankAccountId: "current", ...extra });
+
+test("deleted native and mirrored receipts stay removed across repeated and stale syncs without changing balances", async () => {
+  const app = fixture();
+  app.records.set("transactions/nexova_local", { ...transfer, id: "nexova_local" });
+  const native = acknowledge();
+  const local = { ...transfer, id: "local" };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ledger = await app.service.reconcileEazyToolLedger("nova-owner", "current", 895, [], [native, local]);
+    assert.equal(ledger.transactions.length, 0);
+    assert.equal(app.records.has("transactions/native-transfer"), false);
+    assert.equal(app.records.has("transactions/nexova_local"), false);
+    assert.equal(app.records.get("accounts/current").balance, 895);
+  }
+  await app.service.reconcileEazyToolLedger("nova-owner", "current", 895, [native, local]);
+  assert.equal(app.records.has("transactions/native-transfer"), false);
+  assert.equal(app.records.has("transactions/nexova_local"), false);
+  assert.equal(app.records.get("accounts/current").balance, 895);
+  assert.equal(app.records.has("transactions/other-owner"), true);
+});
+
+test("deletion rejects foreign owners/accounts, malformed and duplicate identifiers atomically", async () => {
+  const app = fixture();
+  app.records.set("transactions/nexova_savings", { ...transfer, accountId: "savings" });
+  for (const deleted of [[acknowledge({ novaBankUserId: "other-owner" })], [acknowledge({ novaBankAccountId: "savings" })], [{ id: "savings" }], [{ id: "bad/path" }], [{ id: "local" }, { id: "local" }], [{ id: "local", novaBankTransactionId: "native-transfer" }]]) {
+    await assert.rejects(app.service.reconcileEazyToolLedger("nova-owner", "current", 500, [], deleted));
+    assert.equal(app.records.get("accounts/current").balance, 895);
+    assert.equal(app.records.has("transactions/native-transfer"), true);
+  }
+});
 
 test("native transfers survive an EazyTool handoff and replayed/uncertain syncs do not deduct twice", async () => {
   const app = fixture();
@@ -137,12 +166,21 @@ test("the real provision route negotiates v2 and preserves native transfers for 
   assert.equal(legacy.nativeLedger.transactions[0].id, transfer.id);
   assert.equal(app.records.get("accounts/current").balance, 895);
   const routeExports = {};
-  runInNewContext(ts.transpileModule(readFileSync(new URL("../app/api/sso/provision/route.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: routeExports, Buffer, process: { env: { NOVABANK_SSO_SHARED_SECRET: "test-secret" } }, require: name => name === "crypto" ? requireNode(name) : name === "next/server" ? { NextResponse: { json: (body, init) => Response.json(body, init) } } : name === "@/lib/profile-photo" ? dependencies[name] : exports });
+  runInNewContext(ts.transpileModule(readFileSync(new URL("../app/api/sso/provision/route.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: routeExports, Buffer, process: { env: { NOVABANK_SSO_SHARED_SECRET: "test-secret" } }, require: name => name === "crypto" ? requireNode(name) : name === "next/server" ? { NextResponse: { json: (body, init) => Response.json(body, init) } } : name === "@/lib/profile-photo" ? dependencies[name] : name === "@/lib/actions/ledger-sync" ? app.service : exports });
   const response = await routeExports.POST(new Request("https://example.test", { method: "POST", headers: { "x-sso-secret": "test-secret" }, body: JSON.stringify({ email: "demo@example.test", firstName: "Demo", lastName: "User", ledgerSyncVersion: 2, balance: 1000, transactions: [] }) }));
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.ledgerSyncVersion, 2);
   assert.equal(body.nativeLedger.transactions[0].id, transfer.id);
   assert.equal(body.nativeLedger.userId, "nova-owner");
+  assert.equal(app.records.get("accounts/current").balance, 895);
+  const deleteRequest = deletedTransactions => new Request("https://example.test", { method: "POST", headers: { "x-sso-secret": "test-secret" }, body: JSON.stringify({ email: "demo@example.test", firstName: "Demo", lastName: "User", ledgerSyncVersion: 2, balance: 895, transactions: [], deletedTransactions }) });
+  assert.equal((await routeExports.POST(deleteRequest([{ id: "bad/path" }]))).status, 400);
+  const removed = await routeExports.POST(deleteRequest([acknowledge()]));
+  assert.equal(removed.status, 200);
+  const deletion = await removed.json();
+  assert.deepEqual(deletion.deletedTransactionIds, ["eazytool-imported-id"]);
+  assert.equal(deletion.nativeLedger.transactions.length, 0);
+  assert.equal(app.records.has("transactions/native-transfer"), false);
   assert.equal(app.records.get("accounts/current").balance, 895);
 });

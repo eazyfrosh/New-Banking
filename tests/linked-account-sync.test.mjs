@@ -65,6 +65,22 @@ test('account mappings are stable across concurrent handoffs, preserve native me
   assert.equal(first, second); assert.notEqual(first, 'savings'); assert.equal(h.records.get('accounts/' + first).balance, 0);
   const other = await h.linked.resolveLinkedAccount('other-profile', source('savings')); assert.notEqual(other, 'savings');
 });
+
+test('savings and fixed receipt deletions acknowledge removal without moving any account balance', async () => {
+  const h = fixture();
+  for (const type of ['savings', 'fixed_deposit']) {
+    const id = `receipt-${type}`;
+    const initial = await h.service.provisionSsoUser(payload({ ledgerAccount: source(type), transactions: [receipt({ id })] }));
+    assert.equal(initial.ok, true);
+    const result = await h.service.provisionSsoUser(payload({ ledgerAccount: source(type), transactions: [], deletedTransactions: [{ id }] }));
+    assert.equal(result.ok, true);
+    assert.equal(result.deletedTransactionIds[0], id);
+    assert.equal(h.records.has(`transactions/nexova_${id}`), false);
+    assert.equal(h.records.get(`accounts/${type === 'savings' ? 'savings' : 'fixed'}`).balance, 25);
+  }
+  assert.equal(h.records.get('accounts/current').balance, 100);
+  assert.equal(h.records.get('accounts/foreign').balance, 999);
+});
 test('malformed targets and unexpected protocols fail before profile writes; mismatched receipts cannot move accounts', async () => {
   const h = fixture();
   for (const bad of [{ ...source('savings'), id: '../foreign' }, { ...source('savings'), isPrimary: true }, { ...source('savings'), type: 'wallet' }]) {

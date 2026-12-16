@@ -67,6 +67,7 @@ test("authenticated provision route rejects malformed notes without calling prov
   const app = fixture();
   let calls = 0;
   const route = load("../app/api/sso/provision/route.ts", {
+    "@/lib/actions/ledger-sync": {},
     "@/lib/profile-photo": { parseProfilePhoto: value => value },
     "next/server": { NextResponse: { json: (body, init) => Response.json(body, init) } },
     "@/lib/actions/sso": { ...app.service, provisionSsoUser: async () => { calls++; return { ok: true, token: "test-only-token" }; } },
