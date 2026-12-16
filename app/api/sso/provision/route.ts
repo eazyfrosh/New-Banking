@@ -3,8 +3,10 @@ import { timingSafeEqual } from "crypto";
 
 import { normalizeTransactionNote, provisionSsoUser, type NexovaTransaction } from "@/lib/actions/sso";
 import { parseProfilePhoto, type ProfilePhoto } from "@/lib/profile-photo";
+import { parseLinkedAccount, type LinkedAccount } from "@/lib/actions/linked-account";
 
 interface ProvisionBody {
+  ledgerAccount?: LinkedAccount;
   profilePhoto?: ProfilePhoto;
   ledgerSyncVersion?: number;
   bankingProfileId?: string;
@@ -44,6 +46,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "email, firstName, and lastName are required." }, { status: 400 });
   }
   const password = body?.password;
+  let ledgerAccount: LinkedAccount | undefined;
+  try { if (body?.ledgerSyncVersion === 3) ledgerAccount = parseLinkedAccount(body.ledgerAccount); }
+  catch { return NextResponse.json({ error: "Invalid linked account." }, { status: 400 }); }
   let profilePhoto: ProfilePhoto | undefined;
   try { profilePhoto = parseProfilePhoto(body?.profilePhoto); }
   catch { return NextResponse.json({ error: "Invalid profile photo." }, { status: 400 }); }
@@ -66,10 +71,11 @@ export async function POST(request: Request) {
     transactions,
     bankingProfileId: body?.bankingProfileId,
     ledgerSyncVersion: body?.ledgerSyncVersion,
+    ledgerAccount,
   });
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 502 });
   }
 
-  return NextResponse.json({ token: result.token, ...(result.profilePhoto ? { profilePhoto: result.profilePhoto } : {}), ...(result.nativeLedger ? { ledgerSyncVersion: 2, nativeLedger: result.nativeLedger } : {}) });
+  return NextResponse.json({ token: result.token, ...(result.profilePhoto ? { profilePhoto: result.profilePhoto } : {}), ...(result.nativeLedger ? { ledgerSyncVersion: result.ledgerSyncVersion, ...(result.linkedAccountId ? { linkedAccountId: result.linkedAccountId } : {}), nativeLedger: result.nativeLedger } : {}) });
 }

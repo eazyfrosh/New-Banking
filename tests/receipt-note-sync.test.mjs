@@ -11,7 +11,7 @@ function load(path, dependencies = {}, extra = {}) {
   const exports = {};
   runInNewContext(ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText, {
     exports, Date, Error, Buffer, process: { env: { NOVABANK_SSO_SHARED_SECRET: "test-secret" } }, console: { error() {} },
-    require(name) { if (name === "server-only") return {}; if (name === "crypto") return nodeRequire(name); if (name in dependencies) return dependencies[name]; throw new Error(name); }, ...extra,
+    require(name) { if (name === "server-only" || name === "@/lib/actions/linked-account") return {}; if (name === "crypto") return nodeRequire(name); if (name in dependencies) return dependencies[name]; throw new Error(name); }, ...extra,
   });
   return exports;
 }

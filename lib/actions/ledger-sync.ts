@@ -55,6 +55,7 @@ export async function reconcileEazyToolLedger(uid: string, accountId: string, ba
       const fields = { type: tx.type, direction: tx.direction, amount: tx.amount, currency: tx.currency, status: tx.status, reference: tx.reference, description: tx.description, counterparty: tx.counterparty, counterpartyAccount: tx.counterpartyAccount, recipientBank: tx.recipientBank, fee: tx.fee, note: tx.note, noteType: tx.noteType, createdAt: tx.createdAt };
       const record = clean({ ...fields, id, userId: uid, accountId });
       const previous = existing.get(id);
+      if (previous && (previous.userId !== uid || previous.accountId !== accountId)) throw new Error("Transaction account mismatch.");
       const defaults: Record<string, unknown> = { id, fee: 0, note: "", noteType: "note", counterparty: "", counterpartyAccount: "", recipientBank: "" };
       if (previous && Object.entries(record).every(([key, value]) => JSON.stringify(previous[key] ?? defaults[key]) === JSON.stringify(value ?? defaults[key]))) continue;
       // Original NovaBank receipts keep their document IDs and unrelated metadata.

@@ -7,6 +7,7 @@ import { initializeCustomerAccount } from "@/lib/actions/onboarding";
 import { reconcileEazyToolLedger, type NativeLedger } from "@/lib/actions/ledger-sync";
 import { mergeProfilePhoto } from "@/lib/actions/profile-photo-store";
 import { parseProfilePhoto, type ProfilePhoto } from "@/lib/profile-photo";
+import { parseLinkedAccount, resolveLinkedAccount, type LinkedAccount } from "@/lib/actions/linked-account";
 
 const SELF_SERVICE_NAME_EMAIL = "bankingandfinance251@gmail.com";
 
@@ -42,6 +43,7 @@ export function normalizeTransactionNote(note: unknown, noteType: unknown) {
 }
 
 interface ProvisionInput {
+  ledgerAccount?: LinkedAccount;
   profilePhoto?: ProfilePhoto;
   ledgerSyncVersion?: number;
   bankingProfileId?: string;
@@ -56,7 +58,7 @@ interface ProvisionInput {
   transactions?: NexovaTransaction[];
 }
 
-export type ProvisionResult = { ok: true; token: string; ledgerSyncVersion?: number; nativeLedger?: NativeLedger; profilePhoto?: ProfilePhoto } | { ok: false; error: string };
+export type ProvisionResult = { ok: true; token: string; ledgerSyncVersion?: number; linkedAccountId?: string; nativeLedger?: NativeLedger; profilePhoto?: ProfilePhoto } | { ok: false; error: string };
 
 /**
  * Single-sign-on entry point from Nexova's Banking Platform: given the
@@ -73,11 +75,14 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
   if (adminError) return { ok: false, error: `Admin SDK unavailable: ${adminError}` };
 
   try {
-    if (input.ledgerSyncVersion !== undefined && input.ledgerSyncVersion !== 2) return { ok: false, error: "Unsupported ledger synchronization protocol." };
+    if (input.ledgerSyncVersion !== undefined && ![2, 3].includes(input.ledgerSyncVersion)) return { ok: false, error: "Unsupported ledger synchronization protocol." };
+    const linkedAccount = input.ledgerSyncVersion === 3 ? parseLinkedAccount(input.ledgerAccount) : undefined;
+    if (input.ledgerAccount && !linkedAccount) return { ok: false, error: "Account synchronization requires protocol 3." };
     // Validate every message before writing profiles, balances or transaction records.
     const transactions = input.transactions?.map(tx => ({ ...tx, ...normalizeTransactionNote(tx.note, tx.noteType) }));
     const incomingPhoto = parseProfilePhoto(input.profilePhoto);
     if (input.ledgerSyncVersion === 2 && (typeof input.balance !== "number" || !Number.isFinite(input.balance) || !transactions)) return { ok: false, error: "Invalid ledger synchronization request." };
+    if (linkedAccount && (typeof input.balance !== "number" || !Number.isFinite(input.balance) || input.balance < 0 || !Number.isSafeInteger(Math.round(input.balance * 100)) || !transactions || transactions.some(tx => tx.currency !== linkedAccount.currency))) return { ok: false, error: "Invalid linked account ledger." };
     const auth = await getAdminAuth();
 
     let uid: string;
@@ -154,7 +159,7 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
       }
     });
     if (typeof input.balance === "number" && Number.isFinite(input.balance)) {
-      currentAccountId = await resolveCurrentAccount(uid);
+      currentAccountId = linkedAccount ? await resolveLinkedAccount(uid, linkedAccount) : await resolveCurrentAccount(uid);
       // Older EazyTool deployments can ignore the added response fields while
       // the receiver already preserves their native NovaBank transfers.
       nativeLedger = await reconcileEazyToolLedger(uid, currentAccountId, input.balance, transactions ?? []);
@@ -166,7 +171,7 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
     }
 
     const token = await auth.createCustomToken(uid);
-    return { ok: true, token, ...(profilePhoto ? { profilePhoto } : {}), ...(nativeLedger ? { ledgerSyncVersion: 2, nativeLedger } : {}) };
+    return { ok: true, token, ...(profilePhoto ? { profilePhoto } : {}), ...(nativeLedger ? { ledgerSyncVersion: linkedAccount ? 3 : 2, ...(linkedAccount ? { linkedAccountId: linkedAccount.id } : {}), nativeLedger } : {}) };
   } catch (err) {
     console.error("[sso] provisionSsoUser failed:", err);
     const message = err instanceof Error ? err.message : String(err);
