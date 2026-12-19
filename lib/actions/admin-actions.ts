@@ -6,6 +6,7 @@ import { getAdminDb } from "@/lib/firebase/admin";
 import { requireAdmin, writeAuditLog } from "@/lib/actions/admin-guard";
 import { restCreateUser, restDeleteUser, restSetUserDisabled, restUpdateUserEmail } from "@/lib/actions/identity-rest";
 import { COLLECTIONS } from "@/lib/firebase/collections";
+import { assertAccountCanDebit } from "@/lib/actions/account-status";
 import { initializeCustomerAccount } from "@/lib/actions/onboarding";
 import { CURRENCIES } from "@/lib/currencies";
 import { generateAccountNumber, generateReference } from "@/lib/utils";
@@ -566,6 +567,7 @@ export async function adminTransferFunds(
       const to = toSnap.data();
       if (!from) throw new Error("Source account not found.");
       if (!to) throw new Error("Destination account not found.");
+      await assertAccountCanDebit(trx, db, from, from.userId);
       if (from.balance < input.amount) throw new Error("Insufficient balance in source account.");
 
       const now = new Date().toISOString();

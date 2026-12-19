@@ -4,6 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import { getAdminDb, getAdminInitError } from "@/lib/firebase/admin";
 import { COLLECTIONS } from "@/lib/firebase/collections";
+import { assertAccountCanDebit } from "@/lib/actions/account-status";
 import { generateReference } from "@/lib/utils";
 import type { InvestmentType } from "@/types";
 
@@ -29,6 +30,7 @@ export async function buyInvestment(input: {
       const account = snap.data();
       if (!account || account.userId !== input.userId) throw new Error("Account not found.");
       if (account.balance < cost) throw new Error("Insufficient balance.");
+      await assertAccountCanDebit(trx, db, account, input.userId);
 
       trx.update(accountRef, { balance: FieldValue.increment(-cost) });
 

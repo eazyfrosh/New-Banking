@@ -4,6 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import { getAdminDb, getAdminInitError } from "@/lib/firebase/admin";
 import { COLLECTIONS } from "@/lib/firebase/collections";
+import { assertAccountCanDebit } from "@/lib/actions/account-status";
 import { verifySecret } from "@/lib/actions/crypto";
 import { checkAndRecordAttempt, resetAttempts } from "@/lib/actions/rate-limit";
 import { generateReference } from "@/lib/utils";
@@ -68,6 +69,7 @@ export async function transferFunds(input: TransferInput) {
       if (!account || account.userId !== input.userId) {
         throw new Error("Account not found.");
       }
+      await assertAccountCanDebit(trx, db, account, input.userId);
       if (account.balance < total) {
         throw new Error("Insufficient balance.");
       }

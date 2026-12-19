@@ -33,6 +33,7 @@ test("separate EazyTool profile IDs with the same email get separate NovaBank id
       if (id.endsWith("/onboarding")) return { initializeCustomerAccount: async () => ({ ok: true }) };
       if (id.endsWith("/ledger-sync")) return {};
       if (id.endsWith("/linked-account")) return {};
+      if (id.endsWith("/account-status")) return {};
       if (id.endsWith("/profile-photo-store")) return { mergeProfilePhoto: async () => undefined };
       if (id.endsWith("/profile-photo")) return { parseProfilePhoto: value => value };
       throw new Error(id);

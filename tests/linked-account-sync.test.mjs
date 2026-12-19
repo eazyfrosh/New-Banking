@@ -8,7 +8,7 @@ const requireNode = createRequire(import.meta.url);
 function load(file, dependencies) {
   const exports = {};
   runInNewContext(ts.transpileModule(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-    { exports, Date, Error, console: { error() {} }, require: name => name === 'server-only' ? {} : name === 'crypto' ? requireNode(name) : dependencies[name] });
+    { exports, Date, Error, Buffer, Response, process: { env: { NOVABANK_SSO_SHARED_SECRET: 'test-only-secret' } }, console: { error() {} }, require: name => name === 'server-only' ? {} : name === 'crypto' ? requireNode(name) : dependencies[name] });
   return exports;
 }
 function fixture() {
@@ -32,12 +32,31 @@ function fixture() {
   const deps = { '@/lib/firebase/admin': { getAdminDb: () => db, getAdminInitError: () => null, getAdminAuth: async () => ({ getUserByEmail: async () => ({ uid }), updateUser: async () => {}, createCustomToken: async () => 'fictional-token' }) }, '@/lib/firebase/collections': { COLLECTIONS: { accounts: 'accounts', transactions: 'transactions', users: 'users' } }, '@/lib/actions/profile-photo-store': { mergeProfilePhoto: async () => undefined }, '@/lib/profile-photo': { parseProfilePhoto: value => value } };
   const linked = load('lib/actions/linked-account.ts', deps); deps['@/lib/actions/linked-account'] = linked;
   const ledger = load('lib/actions/ledger-sync.ts', deps); deps['@/lib/actions/ledger-sync'] = ledger;
+  deps['@/lib/actions/account-status'] = load('lib/actions/account-status.ts', deps);
   const service = load('lib/actions/sso.ts', deps);
-  return { uid, records, linked, ledger, service };
+  deps['@/lib/actions/sso'] = service; deps['next/server'] = { NextResponse: Response };
+  return { uid, records, linked, ledger, service, route: load('app/api/sso/provision/route.ts', deps) };
 }
 const source = type => ({ id: `eazy-${type}`, name: type === 'savings' ? 'Savings Account' : 'Fixed Account', type, currency: 'USD', isPrimary: false });
 const receipt = extra => ({ id: 'eazy-credit', type: 'deposit', direction: 'credit', amount: 25, currency: 'USD', status: 'completed', reference: 'FICTIONAL', description: 'Fictional demo funds', createdAt: '2026-12-16T10:00:00.000Z', ...extra });
 const payload = extra => ({ email: 'demo@example.test', firstName: 'Demo', lastName: 'Member', ledgerSyncVersion: 3, ledgerAccount: source('savings'), balance: 25, transactions: [receipt()], ...extra });
+
+test('authenticated provision endpoint confirms freezes, rejects malformed states, and older handoffs cannot unfreeze', async () => {
+  const h = fixture();
+  const input = { email: 'demo@example.test', firstName: 'Demo', lastName: 'User', ledgerSyncVersion: 2, balance: 100, transactions: [], accountStatus: { status: 'frozen', revision: 10 } };
+  const send = (body, secret = 'test-only-secret') => h.route.POST(new Request('https://example.test/api/sso/provision', { method: 'POST', headers: { 'x-sso-secret': secret }, body: JSON.stringify(body) }));
+  assert.equal((await send(input, 'wrong-secret')).status, 401);
+  assert.equal((await send({ ...input, accountStatus: { status: 'frozen', revision: -1 } })).status, 400);
+  const response = await send(input), body = await response.json();
+  assert.equal(response.status, 200); assert.equal(body.accountStatus.status, 'frozen'); assert.equal(body.accountStatus.revision, 10);
+  assert.equal(h.records.get('accounts/current').status, 'frozen'); assert.equal(h.records.get('users/' + h.uid).eazyToolBankingStatus.status, 'frozen');
+  await h.service.provisionSsoUser({ ...input, accountStatus: undefined });
+  await h.service.provisionSsoUser({ ...input, accountStatus: { status: 'active', revision: 9 } });
+  assert.equal(h.records.get('accounts/current').status, 'frozen');
+  const active = await send({ ...input, accountStatus: { status: 'active', revision: 11 } });
+  assert.equal((await active.json()).accountStatus.status, 'active');
+  assert.equal(h.records.get('accounts/current').balance, 100); assert.equal(h.records.get('accounts/foreign').balance, 999);
+});
 
 test('v3 routes balances and receipts to savings/fixed, preserves native transactions and never changes current', async () => {
   const h = fixture();

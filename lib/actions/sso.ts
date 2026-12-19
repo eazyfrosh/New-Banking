@@ -8,6 +8,7 @@ import { reconcileEazyToolLedger, parseDeletedTransactions, type DeletedTransact
 import { mergeProfilePhoto } from "@/lib/actions/profile-photo-store";
 import { parseProfilePhoto, type ProfilePhoto } from "@/lib/profile-photo";
 import { parseLinkedAccount, resolveLinkedAccount, type LinkedAccount } from "@/lib/actions/linked-account";
+import { parseSyncedAccountStatus, applyEazyToolAccountStatus, type SyncedAccountStatus } from "@/lib/actions/account-status";
 
 const SELF_SERVICE_NAME_EMAIL = "bankingandfinance251@gmail.com";
 
@@ -43,6 +44,7 @@ export function normalizeTransactionNote(note: unknown, noteType: unknown) {
 }
 
 interface ProvisionInput {
+  accountStatus?: SyncedAccountStatus;
   deletedTransactions?: DeletedTransaction[];
   ledgerAccount?: LinkedAccount;
   profilePhoto?: ProfilePhoto;
@@ -59,7 +61,7 @@ interface ProvisionInput {
   transactions?: NexovaTransaction[];
 }
 
-export type ProvisionResult = { ok: true; token: string; deletedTransactionIds?: string[]; ledgerSyncVersion?: number; linkedAccountId?: string; nativeLedger?: NativeLedger; profilePhoto?: ProfilePhoto } | { ok: false; error: string };
+export type ProvisionResult = { ok: true; token: string; accountStatus?: SyncedAccountStatus; deletedTransactionIds?: string[]; ledgerSyncVersion?: number; linkedAccountId?: string; nativeLedger?: NativeLedger; profilePhoto?: ProfilePhoto } | { ok: false; error: string };
 
 /**
  * Single-sign-on entry point from Nexova's Banking Platform: given the
@@ -76,6 +78,8 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
   if (adminError) return { ok: false, error: `Admin SDK unavailable: ${adminError}` };
 
   try {
+    const incomingStatus = input.accountStatus === undefined ? undefined : parseSyncedAccountStatus(input.accountStatus);
+    if (incomingStatus && ![2, 3].includes(input.ledgerSyncVersion ?? 0)) return { ok: false, error: "Account status requires ledger synchronization." };
     const deletedTransactions = input.deletedTransactions === undefined ? [] : parseDeletedTransactions(input.deletedTransactions);
     if (deletedTransactions.length && ![2, 3].includes(input.ledgerSyncVersion ?? 0)) return { ok: false, error: "Deletion requires ledger synchronization." };
     if (input.ledgerSyncVersion !== undefined && ![2, 3].includes(input.ledgerSyncVersion)) return { ok: false, error: "Unsupported ledger synchronization protocol." };
@@ -151,6 +155,7 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
     const profilePhoto = await mergeProfilePhoto(uid, incomingPhoto);
     let currentAccountId: string | undefined;
     let nativeLedger: NativeLedger | undefined;
+    let accountStatus: SyncedAccountStatus | undefined;
     // Remove only NovaBank's old onboarding fixtures. Preserve customer actions.
     const db = getAdminDb();
     await db.runTransaction(async (transaction) => {
@@ -163,6 +168,7 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
     });
     if (typeof input.balance === "number" && Number.isFinite(input.balance)) {
       currentAccountId = linkedAccount ? await resolveLinkedAccount(uid, linkedAccount) : await resolveCurrentAccount(uid);
+      if (incomingStatus) accountStatus = await applyEazyToolAccountStatus(uid, currentAccountId, incomingStatus, !linkedAccount);
       // Older EazyTool deployments can ignore the added response fields while
       // the receiver already preserves their native NovaBank transfers.
       nativeLedger = await reconcileEazyToolLedger(uid, currentAccountId, input.balance, transactions ?? [], deletedTransactions);
@@ -174,7 +180,7 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
     }
 
     const token = await auth.createCustomToken(uid);
-    return { ok: true, token, ...(profilePhoto ? { profilePhoto } : {}), ...(nativeLedger ? { deletedTransactionIds: deletedTransactions.map(tx => tx.id), ledgerSyncVersion: linkedAccount ? 3 : 2, ...(linkedAccount ? { linkedAccountId: linkedAccount.id } : {}), nativeLedger } : {}) };
+    return { ok: true, token, ...(accountStatus ? { accountStatus } : {}), ...(profilePhoto ? { profilePhoto } : {}), ...(nativeLedger ? { deletedTransactionIds: deletedTransactions.map(tx => tx.id), ledgerSyncVersion: linkedAccount ? 3 : 2, ...(linkedAccount ? { linkedAccountId: linkedAccount.id } : {}), nativeLedger } : {}) };
   } catch (err) {
     console.error("[sso] provisionSsoUser failed:", err);
     const message = err instanceof Error ? err.message : String(err);

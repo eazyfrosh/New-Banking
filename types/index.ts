@@ -3,6 +3,7 @@ export type UserRole = "customer" | "admin";
 export type KycStatus = "unverified" | "pending" | "verified" | "rejected";
 
 export interface UserProfile {
+  eazyToolBankingStatus?: { status: AccountStatus; revision: number };
   uid: string;
   email: string;
   firstName: string;

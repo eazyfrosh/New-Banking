@@ -4,6 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import { getAdminDb, getAdminInitError } from "@/lib/firebase/admin";
 import { COLLECTIONS } from "@/lib/firebase/collections";
+import { assertAccountCanDebit } from "@/lib/actions/account-status";
 import { verifySecret } from "@/lib/actions/crypto";
 import { checkAndRecordAttempt, resetAttempts } from "@/lib/actions/rate-limit";
 import { generateAccountNumber, generateReference } from "@/lib/utils";
@@ -219,6 +220,7 @@ export async function convertCurrency(input: ConvertInput) {
       const to = toSnap.data() as Account | undefined;
       if (!from || from.userId !== input.userId) throw new Error("Source account not found.");
       if (!to || to.userId !== input.userId) throw new Error("Destination account not found.");
+      await assertAccountCanDebit(trx, db, from, input.userId);
       if (from.balance < input.amount) throw new Error("Insufficient balance.");
 
       const now = new Date().toISOString();

@@ -4,6 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import { getAdminDb, getAdminInitError } from "@/lib/firebase/admin";
 import { COLLECTIONS } from "@/lib/firebase/collections";
+import { assertAccountCanDebit } from "@/lib/actions/account-status";
 import { generateReference } from "@/lib/utils";
 import type { BillCategory } from "@/types";
 
@@ -35,6 +36,7 @@ export async function payBill(input: PayBillInput) {
       if (!account || account.userId !== input.userId) {
         throw new Error("Account not found.");
       }
+      await assertAccountCanDebit(trx, db, account, input.userId);
       if (account.balance < input.amount) {
         throw new Error("Insufficient balance.");
       }

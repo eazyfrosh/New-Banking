@@ -5,6 +5,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb, getAdminInitError } from "@/lib/firebase/admin";
 import { requireAdmin, writeAuditLog } from "@/lib/actions/admin-guard";
 import { COLLECTIONS } from "@/lib/firebase/collections";
+import { assertAccountCanDebit } from "@/lib/actions/account-status";
 import { calculateMonthlyRepayment } from "@/lib/services/loans";
 import { generateReference } from "@/lib/utils";
 
@@ -128,6 +129,7 @@ export async function repayLoan(input: {
       const loan = loanSnap.data();
       if (!account || account.userId !== input.userId) throw new Error("Account not found.");
       if (!loan || loan.userId !== input.userId) throw new Error("Loan not found.");
+      await assertAccountCanDebit(trx, db, account, input.userId);
       if (account.balance < input.amount) throw new Error("Insufficient balance.");
 
       const newOutstanding = Math.max(0, loan.outstandingBalance - input.amount);

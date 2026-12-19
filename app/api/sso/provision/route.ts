@@ -5,8 +5,10 @@ import { normalizeTransactionNote, provisionSsoUser, type NexovaTransaction } fr
 import { parseProfilePhoto, type ProfilePhoto } from "@/lib/profile-photo";
 import { parseLinkedAccount, type LinkedAccount } from "@/lib/actions/linked-account";
 import { parseDeletedTransactions, type DeletedTransaction } from "@/lib/actions/ledger-sync";
+import { parseSyncedAccountStatus, type SyncedAccountStatus } from "@/lib/actions/account-status";
 
 interface ProvisionBody {
+  accountStatus?: SyncedAccountStatus;
   deletedTransactions?: DeletedTransaction[];
   ledgerAccount?: LinkedAccount;
   profilePhoto?: ProfilePhoto;
@@ -48,6 +50,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "email, firstName, and lastName are required." }, { status: 400 });
   }
   const password = body?.password;
+  let accountStatus: SyncedAccountStatus | undefined;
+  try { accountStatus = body?.accountStatus === undefined ? undefined : parseSyncedAccountStatus(body.accountStatus); }
+  catch { return NextResponse.json({ error: "Invalid account status." }, { status: 400 }); }
+  if (accountStatus && ![2, 3].includes(body?.ledgerSyncVersion ?? 0)) return NextResponse.json({ error: "Account status requires ledger synchronization." }, { status: 400 });
   let deletedTransactions: DeletedTransaction[] | undefined;
   try { if (body?.deletedTransactions !== undefined) deletedTransactions = parseDeletedTransactions(body.deletedTransactions); }
   catch { return NextResponse.json({ error: "Invalid deleted transactions." }, { status: 400 }); }
@@ -67,6 +73,7 @@ export async function POST(request: Request) {
   catch { return NextResponse.json({ error: "Invalid transaction note or warning." }, { status: 400 }); }
   if (body?.bankingProfileId !== undefined && (typeof body.bankingProfileId !== "string" || !/^bank_[a-f0-9-]{36}$/.test(body.bankingProfileId))) return NextResponse.json({ error: "Invalid banking profile." }, { status: 400 });
   const result = await provisionSsoUser({
+    accountStatus,
     deletedTransactions,
     email,
     profilePhoto,
@@ -83,5 +90,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: 502 });
   }
 
-  return NextResponse.json({ token: result.token, ...(result.profilePhoto ? { profilePhoto: result.profilePhoto } : {}), ...(result.nativeLedger ? { deletedTransactionIds: result.deletedTransactionIds, ledgerSyncVersion: result.ledgerSyncVersion, ...(result.linkedAccountId ? { linkedAccountId: result.linkedAccountId } : {}), nativeLedger: result.nativeLedger } : {}) });
+  return NextResponse.json({ token: result.token, ...(result.accountStatus ? { accountStatus: result.accountStatus } : {}), ...(result.profilePhoto ? { profilePhoto: result.profilePhoto } : {}), ...(result.nativeLedger ? { deletedTransactionIds: result.deletedTransactionIds, ledgerSyncVersion: result.ledgerSyncVersion, ...(result.linkedAccountId ? { linkedAccountId: result.linkedAccountId } : {}), nativeLedger: result.nativeLedger } : {}) });
 }

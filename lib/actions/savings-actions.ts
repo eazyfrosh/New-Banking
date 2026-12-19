@@ -4,6 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import { getAdminDb, getAdminInitError } from "@/lib/firebase/admin";
 import { COLLECTIONS } from "@/lib/firebase/collections";
+import { assertAccountCanDebit } from "@/lib/actions/account-status";
 import { generateReference } from "@/lib/utils";
 import type { SavingsPlanType } from "@/types";
 
@@ -32,6 +33,7 @@ export async function createSavingsPlan(input: CreatePlanInput) {
       const snap = await trx.get(accountRef);
       const account = snap.data();
       if (!account || account.userId !== input.userId) throw new Error("Account not found.");
+      await assertAccountCanDebit(trx, db, account, input.userId);
       if (input.initialDeposit > 0 && account.balance < input.initialDeposit) {
         throw new Error("Insufficient balance for initial deposit.");
       }
@@ -99,6 +101,7 @@ export async function fundSavingsPlan(input: {
       const plan = planSnap.data();
       if (!account || account.userId !== input.userId) throw new Error("Account not found.");
       if (!plan || plan.userId !== input.userId) throw new Error("Savings plan not found.");
+      await assertAccountCanDebit(trx, db, account, input.userId);
       if (account.balance < input.amount) throw new Error("Insufficient balance.");
 
       trx.update(accountRef, { balance: FieldValue.increment(-input.amount) });
