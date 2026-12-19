@@ -16,7 +16,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <ProtectedRoute requiredRole="customer">
       <AppShell navItems={getCustomerNav(t)} roleLabel={t("role.customer")}>
-        {bankingStatus && bankingStatus !== "active" && <div role="alert" className="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-foreground"><p className="font-semibold">Banking account {bankingStatus}</p><p className="mt-1 text-muted-foreground">Outgoing payments are unavailable. Manage this status in EazyTool or contact support.</p></div>}
+        {bankingStatus && bankingStatus !== "active" && <div role="alert" className="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-foreground"><p className="font-semibold">Bank Account is {bankingStatus === "frozen" ? "Frozen" : "Closed"}</p><p className="mt-1 text-muted-foreground">Online Payment are unavailable</p></div>}
         {children}
       </AppShell>
     </ProtectedRoute>
