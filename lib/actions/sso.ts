@@ -44,6 +44,7 @@ export function normalizeTransactionNote(note: unknown, noteType: unknown) {
 }
 
 interface ProvisionInput {
+  supportProfileId?: string;
   accountStatus?: SyncedAccountStatus;
   deletedTransactions?: DeletedTransaction[];
   ledgerAccount?: LinkedAccount;
@@ -126,6 +127,12 @@ export async function provisionSsoUser(input: ProvisionInput): Promise<Provision
         });
         return { ok: false, error: setup.error };
       }
+    }
+
+    if (input.supportProfileId && !input.bankingProfileId) {
+      // Optional chat binding must not interrupt account sign-in or ledger synchronization.
+      try { const { linkLegacyDemoSupport } = await import("@/lib/actions/demo-support-binding"); await linkLegacyDemoSupport(uid, input.supportProfileId); }
+      catch { console.warn("[sso] Legacy demo chat binding was not saved."); }
     }
 
     // Refresh existing customer profiles as well as newly provisioned accounts.

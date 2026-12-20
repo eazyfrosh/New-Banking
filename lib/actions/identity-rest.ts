@@ -48,7 +48,7 @@ function projectId(): string {
  * the same mechanism Firebase's own client SDKs use). Throws if the token
  * is missing, malformed, expired, or otherwise invalid.
  */
-export async function verifyIdTokenRest(idToken: string): Promise<{ uid: string; email: string }> {
+export async function verifyIdTokenRest(idToken: string, signal?: AbortSignal): Promise<{ uid: string; email: string }> {
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!apiKey) throw new Error("Missing environment variable: NEXT_PUBLIC_FIREBASE_API_KEY");
   if (!idToken) throw new Error("No ID token provided.");
@@ -57,6 +57,7 @@ export async function verifyIdTokenRest(idToken: string): Promise<{ uid: string;
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idToken }),
+    ...(signal ? { signal } : {}),
   });
 
   if (!res.ok) {

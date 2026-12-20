@@ -95,5 +95,6 @@ service cloud.firestore {
     match /rateLimits/{key} {
       allow read, write: if false; // server-only via Admin SDK
     }
+    match /bankDemoSupportBindings/{uid} { allow read, write: if false; }
   }
 }

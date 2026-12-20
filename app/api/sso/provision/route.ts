@@ -8,6 +8,7 @@ import { parseDeletedTransactions, type DeletedTransaction } from "@/lib/actions
 import { parseSyncedAccountStatus, type SyncedAccountStatus } from "@/lib/actions/account-status";
 
 interface ProvisionBody {
+  supportProfileId?: string;
   accountStatus?: SyncedAccountStatus;
   deletedTransactions?: DeletedTransaction[];
   ledgerAccount?: LinkedAccount;
@@ -72,7 +73,9 @@ export async function POST(request: Request) {
   try { transactions?.forEach(tx => normalizeTransactionNote(tx.note, tx.noteType)); }
   catch { return NextResponse.json({ error: "Invalid transaction note or warning." }, { status: 400 }); }
   if (body?.bankingProfileId !== undefined && (typeof body.bankingProfileId !== "string" || !/^bank_[a-f0-9-]{36}$/.test(body.bankingProfileId))) return NextResponse.json({ error: "Invalid banking profile." }, { status: 400 });
+  if (body?.supportProfileId !== undefined && (typeof body.supportProfileId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(body.supportProfileId) || (body.bankingProfileId && body.supportProfileId !== body.bankingProfileId))) return NextResponse.json({ error: "Invalid demo support profile." }, { status: 400 });
   const result = await provisionSsoUser({
+    ...(body?.supportProfileId ? { supportProfileId: body.supportProfileId } : {}),
     accountStatus,
     deletedTransactions,
     email,
