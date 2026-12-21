@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Receipt, ShieldCheck } from "lucide-react";
+import { ArrowRight, Receipt } from "lucide-react";
 
 import { useAuth } from "@/components/providers/auth-provider";
 import { useI18n } from "@/components/providers/i18n-provider";
@@ -29,7 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function DashboardPage() {
   const { profile } = useAuth();
   const { t } = useI18n();
-  const { data: accounts, loading: accountsLoading } = useAccounts(profile?.uid);
+  const { data: accounts, loading: accountsLoading, error: accountsError } = useAccounts(profile?.uid);
   const { data: transactions, loading: txLoading } = useTransactions(profile?.uid);
   const { data: loans } = useLoans(profile?.uid);
   const { data: investments } = useInvestments(profile?.uid);
@@ -50,6 +50,16 @@ export default function DashboardPage() {
       return sum + acc.balance / rate;
     }, 0);
   }, [accounts, rates, displayCurrency]);
+
+  const primary = accounts.find(account => account.isPrimary) ?? accounts.find(account => account.type === "current");
+  const linkedStatus = profile?.eazyToolBankingStatus?.status;
+  // Older profiles may only have a user status. A restriction always takes precedence.
+  const statuses = [profile?.status, linkedStatus, primary?.status];
+  const bankingStatus = statuses.includes("closed") ? "Closed"
+    : statuses.includes("frozen") ? "Frozen"
+    : profile?.status === "suspended" ? "Suspended"
+    : !accountsLoading && !accountsError && profile?.status === "active" && (primary || linkedStatus === "active") ? "Active"
+    : null;
 
   const activeLoan = loans.find((loan) => loan.status === "active");
   const portfolioValue = investments.reduce((sum, inv) => sum + investmentValue(inv), 0);
@@ -74,15 +84,20 @@ export default function DashboardPage() {
           <div className="absolute -right-20 -top-32 size-80 rounded-full border border-white/10" />
           <div className="absolute -bottom-36 right-14 size-72 rounded-full border border-accent/25" />
           <CardContent className="relative flex h-full flex-col justify-between py-1">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/55">{t("dashboard.totalBalance", { currency: displayCurrency })}</p>
-              <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/70"><ShieldCheck className="size-3.5 text-accent" /> Protected</span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/75">{t("dashboard.totalBalance", { currency: displayCurrency })}</p>
+              {bankingStatus && (
+                <span role="status" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-slate-950/45 px-3 py-1.5 text-sm font-semibold text-white ring-1 ring-white/20">
+                  <span aria-hidden="true" className={bankingStatus === "Active" ? "size-2.5 rounded-full bg-emerald-400" : "size-2.5 rounded-full bg-amber-400"} />
+                  {bankingStatus}
+                </span>
+              )}
             </div>
             <div className="mt-10">
               <p className="text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">
                 <AnimatedCounter value={totalBalance} prefix={getCurrencyInfo(displayCurrency).symbol} decimals={2} />
               </p>
-              <p className="mt-3 text-sm text-white/50">Across all active accounts</p>
+              <p className="mt-3 text-sm text-white/75">Banking simulation · Combined balance</p>
             </div>
           </CardContent>
         </Card>
@@ -104,7 +119,7 @@ export default function DashboardPage() {
         {accountsLoading
           ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-40" />)
           : accounts.map((account) => (
-              <AccountCard key={account.id} profileStatus={profile?.status === "active" ? profile.eazyToolBankingStatus?.status : profile?.status} account={account} displayCurrency={displayCurrency} rates={rates} />
+              <AccountCard key={account.id} account={account} displayCurrency={displayCurrency} rates={rates} />
             ))}
         </div>
       </section>
