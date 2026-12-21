@@ -3,6 +3,7 @@ export interface DemoChatMessage { id: string; sequence: number; text: string; s
 export interface DemoChatSnapshot {
   profileId: string;
   messages: DemoChatMessage[];
+  supportActive?: boolean;
   unread: boolean;
   hasOlder: boolean;
   hasMoreNew: boolean;

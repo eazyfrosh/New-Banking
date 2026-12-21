@@ -21,6 +21,7 @@ export function DemoChatPanel({ request, sender, onClose }: { request: DemoChatT
   const live = React.useRef(false), polling = React.useRef(false), latest = React.useRef(0), readThrough = React.useRef(0);
   const pending = React.useRef<{ id: string; text: string } | null>(null), draftValue = React.useRef("");
   const scroller = React.useRef<HTMLDivElement>(null), pinned = React.useRef(true);
+  const [supportActive, setSupportActive] = React.useState(false);
   const lastId = messages.at(-1)?.id;
 
   const refresh = React.useCallback(async () => {
@@ -29,6 +30,7 @@ export function DemoChatPanel({ request, sender, onClose }: { request: DemoChatT
     try {
       const result = checkedSnapshot(await request<DemoChatSnapshot>(latest.current ? `?after=${latest.current}` : ""));
       if (!live.current) return;
+      setSupportActive(result.supportActive === true);
       setMessages(current => mergeMessages(current, result.messages));
       if (!latest.current) setHasOlder(result.hasOlder);
       latest.current = Math.max(latest.current, ...result.messages.map(message => message.sequence));
@@ -43,14 +45,14 @@ export function DemoChatPanel({ request, sender, onClose }: { request: DemoChatT
         await request("", { action: "read", through });
         if (live.current) readThrough.current = Math.max(readThrough.current, through);
       }
-    } catch (error) { if (live.current) { setLoading(false); setLoadError(error instanceof Error ? error.message : "Could not load support chat."); } }
+    } catch (error) { if (live.current) { setSupportActive(false); setLoading(false); setLoadError(error instanceof Error ? error.message : "Could not load support chat."); } }
     finally { polling.current = false; }
   }, [request]);
 
   React.useEffect(() => {
     live.current = true; void refresh();
     const interval = window.setInterval(() => void refresh(), 4000);
-    const resume = () => { if (document.visibilityState === "visible") void refresh(); };
+    const resume = () => { setSupportActive(false); if (document.visibilityState === "visible") void refresh(); };
     document.addEventListener("visibilitychange", resume);
     return () => { live.current = false; window.clearInterval(interval); document.removeEventListener("visibilitychange", resume); };
   }, [refresh]);
@@ -88,7 +90,12 @@ export function DemoChatPanel({ request, sender, onClose }: { request: DemoChatT
   return <section aria-label="Banking simulation conversation" className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
     <header className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-4 dark:border-slate-800 dark:bg-slate-900">
       <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-cyan-600/10 text-cyan-700 dark:text-cyan-300"><MessageCircle size={20}/></span>
-      <div className="min-w-0 flex-1"><h2 className="text-sm font-semibold">Support</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{sender === "support" ? "Reply to this banking profile" : "Welcome to our support. How can we help you?"}</p></div>
+      <div className="min-w-0 flex-1"><h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+        Support
+        <span role="status" className="inline-flex items-center gap-1 text-xs font-medium text-emerald-800 dark:text-emerald-300">
+          {supportActive && <><span aria-hidden="true" className="size-2 rounded-full bg-emerald-500" />Active</>}
+        </span>
+      </h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{sender === "support" ? "Reply to this banking profile" : "Welcome to our support. How can we help you?"}</p></div>
       <button type="button" aria-label="Refresh support chat" onClick={() => void refresh()} className="grid size-9 shrink-0 place-items-center rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800"><RefreshCw size={16}/></button>
       {onClose && <button type="button" aria-label="Close support chat" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800"><X size={17}/></button>}
     </header>
