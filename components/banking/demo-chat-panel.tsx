@@ -88,7 +88,7 @@ export function DemoChatPanel({ request, sender, onClose }: { request: DemoChatT
   return <section aria-label="Banking simulation conversation" className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
     <header className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-4 dark:border-slate-800 dark:bg-slate-900">
       <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-cyan-600/10 text-cyan-700 dark:text-cyan-300"><MessageCircle size={20}/></span>
-      <div className="min-w-0 flex-1"><h2 className="text-sm font-semibold">Support</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{sender === "support" ? "Reply to this banking profile" : "Banking simulation. The EazyTool profile owner replies here."}</p></div>
+      <div className="min-w-0 flex-1"><h2 className="text-sm font-semibold">Support</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{sender === "support" ? "Reply to this banking profile" : "Welcome to our support. How can we help you?"}</p></div>
       <button type="button" aria-label="Refresh support chat" onClick={() => void refresh()} className="grid size-9 shrink-0 place-items-center rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800"><RefreshCw size={16}/></button>
       {onClose && <button type="button" aria-label="Close support chat" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800"><X size={17}/></button>}
     </header>
@@ -102,7 +102,7 @@ export function DemoChatPanel({ request, sender, onClose }: { request: DemoChatT
       {sendError && <p role="alert" className="text-xs leading-5 text-red-700 dark:text-red-300">{sendError}</p>}
       <label className="block"><span className="sr-only">Support message</span><textarea value={draft} onChange={event => { draftValue.current = event.target.value; setDraft(event.target.value); }} maxLength={2000} rows={2} placeholder={sender === "support" ? "Reply as support…" : "Type your question…"} className="max-h-32 min-h-20 w-full resize-y rounded-xl border border-slate-300 bg-transparent px-3 py-3 text-sm outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-600/20 dark:border-slate-700"/></label>
       <div className="flex items-center justify-between gap-3"><p className="text-[11px] text-slate-500 dark:text-slate-400">{draft.length}/2,000 · Updates automatically</p><button type="submit" disabled={sending || !draft.trim()} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-cyan-700 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-50">{sending ? <Loader2 size={15} className="animate-spin"/> : <Send size={15}/>} {sending ? "Sending…" : sendError ? "Retry message" : "Send"}</button></div>
-      <p className="text-[11px] leading-5 text-slate-500 dark:text-slate-400">Never share passwords, PINs or payment details.</p>
+      <p className="text-xs leading-5 text-slate-700 dark:text-slate-200"><strong>Banking simulation.</strong> The EazyTool profile owner replies here.</p>
     </form>
   </section>;
 }
