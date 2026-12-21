@@ -72,7 +72,7 @@ export function AccountCard({
               ? "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-800 dark:text-emerald-300"
               : "inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 font-semibold text-muted-foreground"}>
               <span aria-hidden="true" className={status === "active" ? "size-2.5 rounded-full bg-emerald-500" : "size-2.5 rounded-full bg-current"} />
-              {status ? status.charAt(0).toUpperCase() + status.slice(1) : "Status unavailable"}
+              Simulation · {status ? status.charAt(0).toUpperCase() + status.slice(1) : "Status unavailable"}
             </span>
           </div>
           <p className="mt-1 text-2xl font-semibold tracking-tight">

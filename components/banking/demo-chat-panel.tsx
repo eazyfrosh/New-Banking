@@ -91,9 +91,9 @@ export function DemoChatPanel({ request, sender, onClose }: { request: DemoChatT
     <header className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-4 dark:border-slate-800 dark:bg-slate-900">
       <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-cyan-600/10 text-cyan-700 dark:text-cyan-300"><MessageCircle size={20}/></span>
       <div className="min-w-0 flex-1"><h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-        Support
+        Support · Banking simulation
         <span role="status" className="inline-flex items-center gap-1 text-xs font-medium text-emerald-800 dark:text-emerald-300">
-          {supportActive && <><span aria-hidden="true" className="size-2 rounded-full bg-emerald-500" />Active</>}
+          {supportActive && <><span aria-hidden="true" className="size-2 rounded-full bg-emerald-500" />Profile owner active</>}
         </span>
       </h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{sender === "support" ? "Reply to this banking profile" : "Welcome to our support. How can we help you?"}</p></div>
       <button type="button" aria-label="Refresh support chat" onClick={() => void refresh()} className="grid size-9 shrink-0 place-items-center rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800"><RefreshCw size={16}/></button>
