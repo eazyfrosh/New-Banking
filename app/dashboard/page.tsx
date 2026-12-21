@@ -104,7 +104,7 @@ export default function DashboardPage() {
         {accountsLoading
           ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-40" />)
           : accounts.map((account) => (
-              <AccountCard key={account.id} account={account} displayCurrency={displayCurrency} rates={rates} />
+              <AccountCard key={account.id} profileStatus={profile?.status === "active" ? profile.eazyToolBankingStatus?.status : profile?.status} account={account} displayCurrency={displayCurrency} rates={rates} />
             ))}
         </div>
       </section>
