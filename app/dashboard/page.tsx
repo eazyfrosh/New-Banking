@@ -220,7 +220,7 @@ export default function DashboardPage() {
             <CardContent className="space-y-2">
               {!rates
                 ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-5 w-full" />)
-                : CURRENCIES.filter((c) => c.code !== rates.base)
+                : CURRENCIES.filter((c) => c.code !== rates.base && c.code !== "NGN")
                     .slice(0, 4)
                     .map((c) => {
                       const rate = rates.rates[c.code];
