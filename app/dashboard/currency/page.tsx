@@ -171,7 +171,7 @@ export default function CurrencyPage() {
                   </Badge>
                 </div>
                 <div className="divide-border/60 max-h-80 divide-y overflow-y-auto">
-                  {CURRENCIES.filter((c) => c.code !== rates.base).map((c) => {
+                  {CURRENCIES.filter((c) => c.code !== rates.base && c.code !== "NGN").map((c) => {
                     const rate = rates.rates[c.code];
                     return (
                       <div key={c.code} className="flex items-center justify-between py-2 text-sm">
